@@ -8,6 +8,8 @@ import { mixerPanel } from './mixerPanel';
 const QUALITY_NAMES = ['najlepsza', 'średnia', 'lekka'];
 
 /** The laptop window: shows the state of the output window and changes its settings. */
+const PHONE_CAMERAS = [{ id: 'front', label: 'Przednia kamera telefonu' }, { id: 'back', label: 'Tylna kamera telefonu' }];
+
 export function startPanel(host?: HTMLElement): void {
   const link = channel();
   const send = (c: Command) => link.postMessage(c);
@@ -113,7 +115,7 @@ export function startPanel(host?: HTMLElement): void {
     mixer.node,
     micSection,
     el('section', {}, el('h2', { textContent: 'Kamera i dźwięk' }), el('div', { className: 'cols' },
-      choice('Kamera', () => [{ id: '', label: 'Automatycznie (najpierw iPhone lub GoPro)' }, ...(state?.cameras ?? []), { id: 'demo', label: 'Demo: rysowana postać' }, { id: 'off', label: 'Bez kamery' }],
+      choice('Kamera', () => [{ id: '', label: 'Automatycznie (najpierw iPhone lub GoPro)' }, ...(host ? PHONE_CAMERAS : []), ...(state?.cameras ?? []), { id: 'demo', label: 'Demo: rysowana postać' }, { id: 'off', label: 'Bez kamery' }],
         () => settings.cameraId, (s, v) => { s.cameraId = v; }),
       choice('Dźwięk', () => [{ id: '', label: 'Automatycznie (najpierw FLX10)' }, ...(state?.microphones ?? []), { id: 'demo', label: 'Demo: sztuczny beat' }, { id: 'off', label: 'Bez dźwięku' }],
         () => settings.audioId, (s, v) => { s.audioId = v; }),

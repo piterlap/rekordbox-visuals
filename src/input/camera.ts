@@ -1,12 +1,15 @@
 export interface CameraInfo { label: string; width: number; height: number; fps: number }
 
-export function openCamera(deviceId: string | null): Promise<MediaStream> {
-  return navigator.mediaDevices.getUserMedia({
-    video: {
-      width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 },
-      ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-    },
-  });
+/** Phones name a camera by its side: 'front' or 'back'. Anything else is a device id. */
+export function cameraConstraints(id: string | null): MediaTrackConstraints {
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+  if (id === 'front') return { ...size, facingMode: { ideal: 'user' } };
+  if (id === 'back') return { ...size, facingMode: { ideal: 'environment' } };
+  return id ? { ...size, deviceId: { exact: id } } : size;
+}
+
+export function openCamera(id: string | null): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({ video: cameraConstraints(id) });
 }
 
 /** Counts frames that really arrive, instead of trusting the declared frame rate. */

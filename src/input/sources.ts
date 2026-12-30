@@ -85,6 +85,8 @@ export class CameraSource extends Source {
     this.video.play().catch(() => {});
     return stream.getVideoTracks()[0]!;
   }
+  /** Phones pause the picture when the page goes to the background. */
+  wake(): void { if (this.state.ok && this.video.paused) this.video.play().catch(() => {}); }
   protected close(): void {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;

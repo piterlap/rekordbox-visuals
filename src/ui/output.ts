@@ -42,6 +42,8 @@ export function startOutput(host?: HTMLElement): void {
   // Phones start with the demo, so the first visit shows a picture before any permission questions.
   if (url.has('demo') || (host && !hasSettings())) settings = { ...settings, cameraId: 'demo', audioId: 'demo', mic: { ...settings.mic, source: 'demo' } };
   const camera = new CameraSource();
+  // iPhones may not refresh a video that is not on the page.
+  host?.append(camera.video);
   const audio = new AudioSource();
   const mic = new MicSource();
   const voice = new Voice();
@@ -134,7 +136,7 @@ export function startOutput(host?: HTMLElement): void {
     mic.resume();
     if (['b', ' ', 'm', 'f'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
   });
-  for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { audio.resume(); mic.resume(); });
+  for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { audio.resume(); mic.resume(); camera.wake(); });
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) problem = ''; });
 
   const listDevices = async () => {
@@ -234,6 +236,7 @@ export function startOutput(host?: HTMLElement): void {
   const probeCtx = probe.getContext('2d', { willReadFrequently: true })!;
   setInterval(() => {
     void camera.watch();
+    camera.wake();
     void audio.watch();
     void mic.watch();
     if (!camera.state.ok || camera.video.readyState < 2) { dark = false; return; }

@@ -3,6 +3,7 @@
 ## Wersja na telefon (2026-12-30)
 
 - Na telefonie obraz i panel są na jednej stronie, a pierwsze uruchomienie zaczyna od demo.
+- Przyciski: kamera przednia, kamera tylna, muzyka z mikrofonu telefonu, demo.
 - `docs/index.html` to gotowa strona dla GitHub Pages. Odświeża ją `npm run pages`.
 
 ### Czeka na test
