@@ -1,7 +1,6 @@
-import { FLUID_PARAMS } from '../../control/params';
 import type { Gpu, PingPong, Target } from '../../render/gl';
 import type { Effect, FrameInput } from '../effect';
-import { PALETTES } from './palettes';
+import { melt, PALETTES } from '../palettes';
 import * as S from './shaders';
 
 type Dim = [number, number];
@@ -11,21 +10,7 @@ const QUALITY: { vel: Dim; dye: Dim; iterations: number }[] = [
   { vel: [128, 72], dye: [480, 270], iterations: 8 },
 ];
 
-/** Every deck has its own palette, starting from the chosen one. Colours melt, never jump. */
-function melt(current: Float32Array, first: number, decks: readonly number[], dt: number): void {
-  if (!decks.some((w) => w > 0)) return; // nothing audible: keep the last colours
-  const k = 1 - Math.exp(-dt / 0.35);
-  for (let i = 0; i < 12; i++) {
-    let goal = 0;
-    decks.forEach((w, deck) => { goal += w * PALETTES[(Math.round(first) + deck) % PALETTES.length]![i]!; });
-    current[i]! += (goal - current[i]!) * k;
-  }
-}
-
 export class Fluid implements Effect {
-  id = 'fluid';
-  name = 'Płyn';
-  params = FLUID_PARAMS;
   private gpu!: Gpu;
   private vel!: PingPong;
   private pressure!: PingPong;
@@ -79,8 +64,8 @@ export class Fluid implements Effect {
     this.turn += (this.turnGoal - this.turn) * (1 - Math.exp(-dt / 0.07));
     this.slam = look.slam ? 1 : this.slam * Math.exp(-dt / 0.15);
     this.spread = layers[2] < 0.05 ? 0 : Math.min(1, this.spread + dt / 0.8);
-    melt(this.palette, p.palette!, input.mix.instFrom, dt);
-    melt(this.humanPalette, p.palette!, input.mix.vocalFrom, dt);
+    melt(this.palette, PALETTES, p.palette!, input.mix.instFrom, dt);
+    melt(this.humanPalette, PALETTES, p.palette!, input.mix.vocalFrom, dt);
 
     gpu.draw(S.FORCES, vel.write, {
       uVel: vel.read, uMotion: input.motion, uCenter: input.center, uDt: dt, uTime: time,

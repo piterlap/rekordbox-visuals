@@ -1,5 +1,5 @@
 import { channel, type Command, type OutputState } from '../control/link';
-import type { Settings } from '../control/params';
+import { EFFECTS, type Settings } from '../control/params';
 import { btn, el } from './dom';
 import { startOutput } from './output';
 import { startPanel } from './panel';
@@ -25,6 +25,8 @@ export function startPhone(): void {
   // The front camera works like a mirror, the back one does not.
   const camera = (id: string, mirror: boolean) => (s: Settings) => { s.cameraId = id; s.mirror = mirror; };
   const choices = [
+    ...EFFECTS.map((e) => choice(e.name, (s) => s.effect === e.id, (s) => { s.effect = e.id; })),
+    choice('Zmieniaj automatycznie', (s) => s.auto > 0, (s) => { s.auto = s.auto ? 0 : 16; }),
     choice('Kamera przednia', (s) => s.cameraId === 'front', camera('front', true)),
     choice('Kamera tylna', (s) => s.cameraId === 'back', camera('back', false)),
     choice('Postać demo', (s) => s.cameraId === 'demo', camera('demo', true)),

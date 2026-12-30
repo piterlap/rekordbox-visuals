@@ -1,5 +1,5 @@
 import { parseMidi, type MidiKind } from '../input/midi';
-import { FLUID_PARAMS } from './params';
+import { ALL_PARAMS } from './params';
 import { isMixerControl, isStem } from './mixer';
 
 export interface Binding {
@@ -17,7 +17,7 @@ export interface Binding {
 
 /** Targets: mixer controls, 'chN-assign@position', 'mic@0|1|2' (off, on, talkover), buttons and 'param:id'. */
 export const isTarget = (id: string) =>
-  isMixerControl(id.split('@')[0]!) || /^mic@[012]$/.test(id) || id === 'stems-reset' || id === 'mic-toggle' || FLUID_PARAMS.some((p) => id === `param:${p.id}`);
+  isMixerControl(id.split('@')[0]!) || /^mic@[012]$/.test(id) || id === 'stems-reset' || id === 'mic-toggle' || ALL_PARAMS.some((p) => id === `param:${p.id}`);
 export const isButton = (id: string) => isStem(id) || id === 'stems-reset' || id === 'mic-toggle';
 
 const KINDS: MidiKind[] = ['note', 'cc', 'pitch', 'program', 'pressure'];

@@ -24,10 +24,10 @@ function meanLuminance(gl: WebGL2RenderingContext, x: number, y: number, w: numb
 }
 
 /** Plays the demo scene; only the last 1.2 s are drawn, the rest just moves the fluid. scene: 'full' | 'still' (nobody moves) | 'silent' | 'nocamera'. */
-async function scene(params: Record<string, number>, seconds: number, dt: number, kind = 'full', voice: { db: number; variant?: string } | null = null, controls: Record<string, number> = {}, quality = 2) {
+async function scene(params: Record<string, number | string>, seconds: number, dt: number, kind = 'full', voice: { db: number; variant?: string } | null = null, controls: Record<string, number> = {}, quality = 2) {
   const pipeline = new Pipeline(canvas);
   pipeline.setQuality(quality);
-  const settings = sanitize({ params, mic: { variant: voice?.variant } });
+  const settings = sanitize({ effect: params.effect, params, mic: { variant: voice?.variant } });
   const source = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
   Object.assign(source, { videoWidth: 1280, videoHeight: 720 });
   const c = source.getContext('2d')!;

@@ -1,5 +1,22 @@
 # Dziennik zmian
 
+## Iteracja 4, pierwsza część: Ogień, Siatka echo i Smugi (2026-12-30)
+
+- Ogień: szybkie ręce zapalają płomienie, bas je podnosi, wysokie tony sypią iskrami. Trzy kolory ognia.
+- Siatka echo: od 1 do 16 kafelków, każdy pokazuje DJ-a z innego momentu. Kafelek, na który trafia stopa, rośnie.
+- Smugi (na prośbę Piotrka): kopie sylwetki opóźnione w rytmie, coraz starsze i coraz bardziej rozmyte.
+- Efekty zmienia się przyciskami lub klawiszami 1-4. Zmiana czeka na uderzenie i rozlewa się od DJ-a.
+- Automatyczna zmiana co 16, 32 lub 64 takty, liczona ze stóp (4 na takt), domyślnie wyłączona.
+- Gdy efekt nie działa na danej karcie graficznej, zastępuje go Płyn.
+
+### Czeka na test
+
+Płynność na M3 i iPhonie, wygląd z prawdziwą kamerą, trafianie opóźnień w prawdziwą muzykę. Tempo jest na razie szacowane z odstępów między stopami, dokładny zegar to iteracja 3.
+
+### Zostało z iteracji 4
+
+Presety z zapisem i eksportem.
+
 ## Wersja na telefon (2026-12-30)
 
 - Na telefonie obraz i panel są na jednej stronie, a pierwsze uruchomienie zaczyna od demo.

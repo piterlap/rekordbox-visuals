@@ -5,8 +5,9 @@ import { Learner } from '../control/learn';
 import { Look } from '../control/look';
 import { describe, isTarget, Mapping, sanitizeBindings } from '../control/mapping';
 import { CHANNELS, isMixerControl, Mixer } from '../control/mixer';
-import { FLUID_PARAMS, sanitize, type Settings } from '../control/params';
+import { ALL_PARAMS, EFFECTS, sanitize, type Settings } from '../control/params';
 import { listenMidi, parseMidi } from '../input/midi';
+import { SceneTimer } from '../control/scenes';
 import { AudioSource, CameraSource, MicSource } from '../input/sources';
 import { Pipeline } from '../render/pipeline';
 import { Quality } from '../render/quality';
@@ -67,6 +68,7 @@ export function startOutput(host?: HTMLElement): void {
   const mixer = new Mixer();
   const look = new Look();
   const mapping = loadMapping();
+  const timer = new SceneTimer();
   let learner: Learner | null = null;
   let mix = mixer.mix();
   const midi = { ports: [] as string[], problem: '', last: '' };
@@ -80,7 +82,7 @@ export function startOutput(host?: HTMLElement): void {
     else if (value === 'press') mixer.press(id);
     else if (isMixerControl(id)) mixer.set(id, value);
     else {
-      const p = FLUID_PARAMS.find((x) => id === `param:${x.id}`);
+      const p = ALL_PARAMS.find((x) => id === `param:${x.id}`);
       if (p) settings.params[p.id] = p.step === 1 ? Math.round(p.min + value * (p.max - p.min)) : p.min + value * (p.max - p.min);
     }
   };
@@ -109,6 +111,7 @@ export function startOutput(host?: HTMLElement): void {
   const apply = (next: Settings) => {
     const old = settings;
     settings = next;
+    if (next.effect !== old.effect || next.auto !== old.auto) timer.restart();
     save();
     if (next.cameraId !== old.cameraId) void camera.select(next.cameraId).then(listDevices);
     if (next.audioId !== old.audioId) void audio.select(next.audioId).then(listDevices).then(mixerChanged);
@@ -122,7 +125,9 @@ export function startOutput(host?: HTMLElement): void {
   };
 
   const key = (k: string) => {
-    if (k === 'b') black = !black;
+    const effect = EFFECTS[Number(k) - 1];
+    if (effect) apply({ ...settings, effect: effect.id });
+    else if (k === 'b') black = !black;
     else if (k === ' ') clean = !clean;
     else if (k === 'm') micOn = !micOn;
     else if (k === 'f') {
@@ -134,7 +139,7 @@ export function startOutput(host?: HTMLElement): void {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     audio.resume();
     mic.resume();
-    if (['b', ' ', 'm', 'f'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
+    if (['b', ' ', 'm', 'f', '1', '2', '3', '4'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
   });
   for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { audio.resume(); mic.resume(); camera.wake(); });
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) problem = ''; });
@@ -198,6 +203,7 @@ export function startOutput(host?: HTMLElement): void {
     if (dt < 1) quality.frame(dt * 1000);
     features = analysis.update(audio.state.ok && audio.tap ? audio.tap.bands() : QUIET, Math.min(dt, 0.1));
     if (features.hit) hits++;
+    if (timer.update(features.hit, settings.auto)) apply({ ...settings, effect: EFFECTS[(EFFECTS.findIndex((e) => e.id === settings.effect) + 1) % EFFECTS.length]!.id });
     look.update(mix, Math.min(dt, 0.05));
     const mixed = settings.mic.source === '';
     const heard = (mixed ? audio.state.ok && audio.tap : mic.state.ok && mic.tap) || null;
@@ -262,7 +268,7 @@ export function startOutput(host?: HTMLElement): void {
       saveMapping();
     }
     const state: OutputState = {
-      type: 'state', settings, cameras, microphones, features, hits, black, clean, problem,
+      type: 'state', settings, cameras, microphones, features, hits, black, clean, problem: [problem, pipeline?.problem].filter(Boolean).join(' '),
       mixer: { values: mixer.values, known: [...mixer.known], mix }, midi, bindings: mapping.bindings, learning: learner?.target ?? null,
       camera: { ...camera.state, dark }, audio: audio.state,
       mic: { ...mic.state, on: micOn, open: voice.open, level: voice.level },

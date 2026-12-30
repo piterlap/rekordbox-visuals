@@ -1,7 +1,6 @@
 import type { Features } from '../analysis/features';
 import type { LookState } from '../control/look';
 import type { Mix } from '../control/mixer';
-import type { ParamDef } from '../control/params';
 import type { Gpu, Size, Target } from '../render/gl';
 
 export interface FrameInput {
@@ -16,9 +15,6 @@ export interface FrameInput {
 }
 
 export interface Effect {
-  id: string;
-  name: string;
-  params: readonly ParamDef[];
   init(gpu: Gpu, size: Size): void;
   update(input: FrameInput, dt: number): void;
   render(input: FrameInput, target: Target): void;

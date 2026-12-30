@@ -27,6 +27,17 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 | `M` | czerwona fala mikrofonu: włącz i wyłącz |
 | Spacja | czysty obraz z kamery i powrót |
 
+## Efekty
+
+| Klawisz | Efekt | Co robi |
+|---|---|---|
+| 1 | Płyn | ręce mieszają kolorową ciecz |
+| 2 | Ogień | szybki ruch zapala płomienie |
+| 3 | Siatka echo | kafelki pokazują Cię z różnych momentów |
+| 4 | Smugi | zostawiasz za sobą opóźnione, rozmyte kopie |
+
+Każdy efekt ma własne suwaki w panelu, w części „Efekt”. Tam też włączysz automatyczną zmianę co 16, 32 lub 64 takty.
+
 ## Na telefonie
 
 Adres: https://piterlap.github.io/rekordbox-visuals/

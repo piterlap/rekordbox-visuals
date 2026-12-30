@@ -1,7 +1,9 @@
 export interface Size { width: number; height: number }
 export interface Target extends Size { tex: WebGLTexture; fbo: WebGLFramebuffer }
 export interface PingPong extends Size { read: Target; write: Target; swap(): void }
-type Uniform = number | readonly number[] | Float32Array | Target | WebGLTexture;
+/** Many pictures of one size: a short memory of the camera. */
+export interface Stack extends Size { tex: WebGLTexture; fbo: WebGLFramebuffer; layers: number }
+type Uniform = number | readonly number[] | Float32Array | Target | Stack | WebGLTexture;
 
 const VERT = `#version 300 es
 out vec2 uv;
@@ -13,6 +15,7 @@ void main() {
 const HEAD = `#version 300 es
 precision highp float;
 precision highp sampler2D;
+precision highp sampler2DArray;
 in vec2 uv;
 out vec4 o;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -73,7 +76,12 @@ export class Gpu {
       else if (Array.isArray(v)) {
         if (v.length === 2) gl.uniform2f(loc, v[0], v[1]);
         else if (v.length === 3) gl.uniform3f(loc, v[0], v[1], v[2]);
+        else if (v.length > 4) gl.uniform1fv(loc, v);
         else gl.uniform4f(loc, v[0], v[1], v[2], v[3]);
+      } else if ('layers' in v) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, (v as Stack).tex);
+        gl.uniform1i(loc, unit++);
       } else {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, 'tex' in v ? (v as Target).tex : (v as WebGLTexture));
@@ -103,6 +111,26 @@ export class Gpu {
     const t = { tex, fbo, width, height };
     this.targets.add(t);
     return t;
+  }
+
+  stack(width: number, height: number, layers: number): Stack {
+    const { gl } = this;
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, width, height, layers);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.CLAMP_TO_EDGE);
+    const s = { tex, fbo: gl.createFramebuffer()!, width, height, layers };
+    this.targets.add(s);
+    return s;
+  }
+
+  /** Points the stack at one of its pictures, so draw() can fill it. */
+  layer(s: Stack, index: number): Target {
+    const { gl } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, s.fbo);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, s.tex, 0, index);
+    return { tex: s.tex, fbo: s.fbo, width: s.width, height: s.height };
   }
 
   /** A small table of numbers, one row per line, smooth between columns. */

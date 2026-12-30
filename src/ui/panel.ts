@@ -1,7 +1,7 @@
 import './style.css';
 import './panel.css';
 import { channel, type Command, type DeviceOption, type OutputState } from '../control/link';
-import { DEFAULTS, FLUID_PARAMS, type ParamDef, type Settings } from '../control/params';
+import { AUTO_BARS, DEFAULTS, EFFECTS, type ParamDef, type Settings } from '../control/params';
 import { btn, el } from './dom';
 import { mixerPanel } from './mixerPanel';
 
@@ -106,12 +106,25 @@ export function startPanel(host?: HTMLElement): void {
       micSlider('glow', 'Poświata', 0, 2), micSlider('position', 'Pozycja od góry', 0.2, 0.8), micSlider('dim', 'Przygaszenie tła', 0, 1))));
   const mixer = mixerPanel(send, (on) => { change((s) => { s.midi = on; }); });
 
+  const effectBtns = EFFECTS.map((e, i) => {
+    const b = btn(host ? e.name : `${e.name} (${i + 1})`, () => { change((s) => { s.effect = e.id; }); refresh(); });
+    refreshers.push(() => { b.ariaPressed = String(settings.effect === e.id); });
+    return b;
+  });
+
   const live = el('div', { className: 'panel', hidden: true },
     el('section', {}, el('div', { className: 'status' }, ...Object.values(tiles).map((t) => t.node)), problems, retry,
       el('div', { className: 'row' }, blackBtn, cleanBtn, micBtn, demoBtn)),
-    el('section', {}, el('h2', { textContent: 'Płyn' }), el('div', { className: 'cols' },
-      ...FLUID_PARAMS.map((p) => slider(p, () => settings.params[p.id]!, (s, v) => { s.params[p.id] = v; }))),
-      btn('Przywróć ustawienia Płynu', () => { change((s) => { s.params = { ...DEFAULTS.params }; }); refresh(); })),
+    el('section', {}, el('h2', { textContent: 'Efekt' }), el('div', { className: 'row' }, ...effectBtns),
+      el('div', { className: 'cols' }, choice('Zmieniaj efekty automatycznie', () => AUTO_BARS.map((n) => ({ id: String(n), label: n ? `Co ${n} ${n === 32 || n === 64 ? 'takty' : 'taktów'}` : 'Nie, zmieniam sam' })),
+        () => String(settings.auto), (s, v) => { s.auto = Number(v); })),
+      ...EFFECTS.map((e) => {
+        const box = el('div', {}, el('div', { className: 'cols' },
+          ...e.params.map((p) => slider(p, () => settings.params[p.id]!, (s, v) => { s.params[p.id] = v; }))),
+          btn(`Przywróć ustawienia: ${e.name}`, () => { change((s) => { for (const p of e.params) s.params[p.id] = p.default; }); refresh(); }));
+        refreshers.push(() => { box.hidden = settings.effect !== e.id; });
+        return box;
+      })),
     mixer.node,
     micSection,
     el('section', {}, el('h2', { textContent: 'Kamera i dźwięk' }), el('div', { className: 'cols' },
@@ -136,7 +149,7 @@ export function startPanel(host?: HTMLElement): void {
 
   (host ?? document.body).replaceChildren(
     host ? '' : el('header', {}, el('h1', { textContent: 'Wizualizacje DJ' }), el('span', { className: 'dim' },
-      'W oknie obrazu: ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon')),
+      'W oknie obrazu: ', el('kbd', { textContent: '1' }), ' ', el('kbd', { textContent: '2' }), ' ', el('kbd', { textContent: '3' }), ' ', el('kbd', { textContent: '4' }), ' efekty, ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon')),
     host ? '' : el('div', { className: 'panel' }, intro), live);
 
   const refresh = () => refreshers.forEach((r) => r());
@@ -155,7 +168,7 @@ export function startPanel(host?: HTMLElement): void {
     const source = (t: typeof tiles.camera, x: { ok: boolean; label: string }) => t.set(x.ok ? `✓ ${x.label || 'działa'}` : '✕ brak', x.ok ? 'on' : 'off');
     source(tiles.camera, s.camera);
     source(tiles.audio, s.audio);
-    tiles.effect.set(s.black ? 'Czarny ekran' : s.clean ? 'Czysta kamera' : 'Płyn');
+    tiles.effect.set(s.black ? 'Czarny ekran' : s.clean ? 'Czysta kamera' : EFFECTS.find((x) => x.id === s.settings.effect)!.name);
     tiles.fps.set(`${s.fps} kl./s, ${QUALITY_NAMES[s.quality]}`, s.fps >= 28 ? 'on' : 'off');
     blackBtn.ariaPressed = String(s.black);
     micBtn.ariaPressed = String(s.mic.on);
@@ -181,7 +194,7 @@ export function startPanel(host?: HTMLElement): void {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     const typing = e.target instanceof HTMLElement && e.target.matches('select');
-    if (k === 'b' || (k === 'm' && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
+    if (k === 'b' || (/^[1234]$/.test(k) && !typing) || (k === 'm' && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
       e.preventDefault();
       send({ type: 'key', key: k });
     }
