@@ -75,9 +75,9 @@ test('delays longer than the memory wrap on a whole step', () => {
   expect(tileDelays(4, 2, 3, 3.9)).toEqual([0, 0, 0, 0]);
 });
 
-test('four effects, each lets the DJ decide how visible they are', () => {
-  expect(EFFECTS.map((e) => e.id)).toEqual(['fluid', 'fire', 'grid', 'trails']);
-  for (const e of EFFECTS) expect(e.params.some((p) => p.id === 'visible')).toBe(true);
+test('five effects, each lets the DJ decide how visible they are', () => {
+  expect(EFFECTS.map((e) => e.id)).toEqual(['fluid', 'fire', 'grid', 'trails', 'gods']);
+  for (const e of EFFECTS) expect(e.params.some((p) => p.id.endsWith('visible'))).toBe(true);
   expect(new Set(ALL_PARAMS.map((p) => p.id)).size).toBe(ALL_PARAMS.length);
 });
 test('settings saved before the new effects still load', () => {

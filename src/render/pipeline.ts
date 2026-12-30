@@ -7,10 +7,12 @@ import { Transition } from '../control/scenes';
 import type { Effect, FrameInput } from '../effects/effect';
 import { Fire } from '../effects/fire';
 import { Fluid } from '../effects/fluid';
+import { Gods } from '../effects/gods';
 import { Grid } from '../effects/grid';
 import { Trails } from '../effects/trails';
 import { Finish } from './finish';
 import { COPY, Gpu, type Target } from './gl';
+import { Projection, type Editing } from './projection';
 import { FlashLimiter } from './limiter';
 import { VoiceWave, type VoiceShape } from './voiceWave';
 
@@ -35,20 +37,23 @@ export interface PipelineInput {
   newVideoFrame: number; // seconds since the previous camera frame, 0 = no new frame
   black: boolean;
   clean: boolean;
+  edit: Editing;
 }
 
 /** camera + sound -> effect -> finish -> flash limiter -> canvas */
 export class Pipeline {
   readonly gpu: Gpu;
   readonly vision: Vision;
-  private effects: Record<EffectId, Effect> = { fluid: new Fluid(), fire: new Fire(), grid: new Grid(), trails: new Trails() };
+  private effects: Record<EffectId, Effect> = { fluid: new Fluid(), fire: new Fire(), grid: new Grid(), trails: new Trails(), gods: new Gods() };
   private broken = new Map<EffectId, string>();
-  private cold: EffectId[] = ['fluid', 'fire', 'grid', 'trails']; // not drawn yet
+  private cold: EffectId[] = ['fluid', 'fire', 'grid', 'trails', 'gods']; // not drawn yet
   private frames = 0;
   private transition = new Transition();
   private finish: Finish;
   private voiceWave: VoiceWave;
   private limiter: FlashLimiter;
+  private projection: Projection;
+  private fitted: Target;
   private scene: Target;
   private next: Target; // the outgoing effect
   private mixed: Target;
@@ -69,6 +74,8 @@ export class Pipeline {
     this.next = this.gpu.target(...SIZES[0]!);
     this.mixed = this.gpu.target(...SIZES[0]!);
     this.picture = this.gpu.target(...SIZES[0]!, 'byte');
+    this.fitted = this.gpu.target(...SIZES[0]!, 'byte');
+    this.projection = new Projection(this.gpu);
     this.limiter = new FlashLimiter(this.gpu, ...SIZES[0]!);
   }
 
@@ -78,11 +85,12 @@ export class Pipeline {
     const size = SIZES[level]!;
     this.limiter.resize(...size); // before the canvas, so the picture carries over
     [this.canvas.width, this.canvas.height] = size;
-    this.gpu.free(this.scene, this.next, this.mixed, this.picture);
+    this.gpu.free(this.scene, this.next, this.mixed, this.picture, this.fitted);
     this.scene = this.gpu.target(...size);
     this.next = this.gpu.target(...size);
     this.mixed = this.gpu.target(...size);
     this.picture = this.gpu.target(...size, 'byte');
+    this.fitted = this.gpu.target(...size, 'byte');
     for (const e of Object.values(this.effects)) e.setQuality(level);
   }
 
@@ -112,7 +120,7 @@ export class Pipeline {
     if (input.newVideoFrame > 0) this.vision.update(input.video, input.settings, input.newVideoFrame);
     const frame: FrameInput = {
       time: this.time, camera: this.vision.camera, motion: this.vision.motion, center: this.vision.center,
-      audio: input.audio, params: input.settings.params, mix: input.mix, look: input.look,
+      audio: input.audio, params: input.settings.params, faces: input.settings.faces, mix: input.mix, look: input.look,
     };
     const wanted = this.broken.has(input.settings.effect) ? 'fluid' : input.settings.effect;
     const { from, to, k } = this.transition.update(wanted, input.audio.hit, dt);
@@ -134,7 +142,9 @@ export class Pipeline {
       this.finish.render(scene, this.picture, this.time, input.look);
     }
     this.voiceWave.draw(this.picture, input.voice, input.settings.mic, this.vision.center, dt);
-    this.limiter.show(this.picture, dt);
+    const fit = this.projection.needed(input.settings, input.edit);
+    if (fit) this.projection.draw(this.picture, this.fitted, input.settings, input.edit);
+    this.limiter.show(fit ? this.fitted : this.picture, dt);
   }
 
   dispose(): void {

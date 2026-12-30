@@ -1,5 +1,15 @@
 # Dziennik zmian
 
+## Bóstwa i projektor na drzewa (2026-12-31)
+
+- Bóstwa (pomysł Piotrka): od 1 do 5 psychodelicznych twarzy, które oddychają, mrugają i otwierają usta do muzyki, a w tle poruszają się świecące liście. Klawisz 5.
+- Twarze przeciąga się na pnie. Miejsca poza drzewami można zamalować, a narożniki obrazu dopasować.
+- Tryb drzewa: czarne tło i mocne kolory, działa z każdym efektem.
+
+### Czeka na test
+
+Prawdziwy projektor i drzewa. Czarne liście mocno pochłaniają światło, więc potrzebna będzie ciemność i mocny projektor.
+
 ## Iteracja 4, pierwsza część: Ogień, Siatka echo i Smugi (2026-12-30)
 
 - Ogień: szybkie ręce zapalają płomienie, bas je podnosi, wysokie tony sypią iskrami. Trzy kolory ognia.

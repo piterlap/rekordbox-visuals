@@ -1,3 +1,7 @@
+import { MAX_FACES, type Face } from './faces';
+import { unpackMask } from '../render/mask';
+import { SQUARE, type Corner } from '../render/warp';
+
 export interface ParamDef {
   id: string;
   label: string;
@@ -52,11 +56,22 @@ export const TRAIL_PARAMS: readonly ParamDef[] = [
   PALETTE,
 ];
 
+export const GOD_PARAMS: readonly ParamDef[] = [
+  { id: 'god-count', label: 'Ile twarzy', hint: 'jedna na każde drzewo', min: 1, max: MAX_FACES, step: 1, default: 3, names: ['', '1', '2', '3', '4', '5'] },
+  { id: 'god-size', label: 'Wielkość twarzy', hint: 'wszystkie naraz', min: 0.5, max: 1.8, step: 0.01, default: 1 },
+  { id: 'god-trip', label: 'Odlot', hint: 'jak mocno płyną i mienią się wzory', min: 0, max: 1, step: 0.01, default: 0.6 },
+  { id: 'god-leaves', label: 'Liście', hint: 'jak gęste są liście w tle', min: 0, max: 1, step: 0.01, default: 0.7 },
+  { id: 'god-wind', label: 'Wiatr', hint: 'jak mocno poruszają się liście', min: 0, max: 1, step: 0.01, default: 0.5 },
+  { id: 'god-palette', label: 'Kolory bóstw', hint: 'zestaw kolorów', min: 0, max: 2, step: 1, default: 0, names: ['Wizja', 'Duch lasu', 'Ultrafiolet'] },
+  { id: 'god-visible', label: 'Ile mnie widać', hint: 'moja sylwetka między liśćmi', min: 0, max: 1, step: 0.01, default: 0 },
+];
+
 export const EFFECTS = [
   { id: 'fluid', name: 'Płyn', params: FLUID_PARAMS },
   { id: 'fire', name: 'Ogień', params: FIRE_PARAMS },
   { id: 'grid', name: 'Siatka echo', params: GRID_PARAMS },
   { id: 'trails', name: 'Smugi', params: TRAIL_PARAMS },
+  { id: 'gods', name: 'Bóstwa', params: GOD_PARAMS },
 ] as const;
 export type EffectId = (typeof EFFECTS)[number]['id'];
 export const AUTO_BARS = [0, 16, 32, 64];
@@ -90,6 +105,10 @@ export interface Settings {
   contrast: number;
   /** Part of the picture that is ignored on each side, 0..0.45. */
   crop: { left: number; right: number; top: number; bottom: number };
+  faces: Face[] | null; // places of the faces in Bóstwa, null = spread evenly
+  corners: Corner[]; // where the projector puts the corners of the picture
+  projector: boolean; // black background, strong light: for trees and walls
+  mask: string; // lit part of the projection, '' = everything
   quality: number; // -1 = automatic
   monitor: boolean; // play the demo beat aloud
   midi: boolean; // connect to the controller
@@ -100,7 +119,7 @@ export const DEFAULTS: Settings = {
   mic: { source: '', auto: false, variant: 'line', sensitivity: 1, height: 1, thickness: 1, glow: 1, position: 0.6, dim: 0.6 },
   params: Object.fromEntries(ALL_PARAMS.map((p) => [p.id, p.default])),
   cameraId: '', audioId: '', mirror: true, rotate: 0, brightness: 1, contrast: 1,
-  crop: { left: 0, right: 0, top: 0, bottom: 0 }, quality: -1, monitor: false, midi: false,
+  crop: { left: 0, right: 0, top: 0, bottom: 0 }, faces: null, corners: SQUARE, mask: '', projector: false, quality: -1, monitor: false, midi: false,
 };
 
 const num = (v: unknown, min: number, max: number, fallback: number) =>
@@ -133,6 +152,14 @@ export function sanitize(input: unknown): Settings {
     brightness: num(s.brightness, 0.3, 3, 1),
     contrast: num(s.contrast, 0.5, 2, 1),
     crop: { left: side('left'), right: side('right'), top: side('top'), bottom: side('bottom') },
+    faces: Array.isArray(s.faces) ? s.faces.slice(0, MAX_FACES).map((f) => {
+      const o = object(f);
+      return { x: num(o.x, 0, 1, 0.5), y: num(o.y, 0, 1, 0.5), size: num(o.size, 0.08, 0.8, 0.3) };
+    }) : null,
+    corners: Array.isArray(s.corners) && s.corners.length === 4 && s.corners.every((c) => Array.isArray(c) && c.length === 2 && c.every((v) => typeof v === 'number' && v >= -0.5 && v <= 1.5))
+      ? s.corners as Corner[] : SQUARE,
+    mask: typeof s.mask === 'string' && unpackMask(s.mask) ? s.mask : '',
+    projector: flag(s.projector, false),
     quality: [-1, 0, 1, 2].includes(s.quality as number) ? (s.quality as number) : -1,
     monitor: flag(s.monitor, DEFAULTS.monitor),
     midi: flag(s.midi, DEFAULTS.midi),

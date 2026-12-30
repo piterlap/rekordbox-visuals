@@ -8,6 +8,7 @@ import { DEMO_BPM, drawPerson } from '../../src/input/demoShow';
 import { countFlashes } from '../../src/render/flashLimit';
 import { Gpu } from '../../src/render/gl';
 import { FlashLimiter } from '../../src/render/limiter';
+import { NOT_EDITING } from '../../src/render/projection';
 import { Pipeline } from '../../src/render/pipeline';
 
 const canvas = document.querySelector('canvas')!;
@@ -53,7 +54,7 @@ async function scene(params: Record<string, number | string>, seconds: number, d
       samples[i] = Math.sin(q) * 0.5 + Math.sin(q * 4 + 1) * 0.4 * Math.sin(t * 3) + Math.sin(q * 7) * 0.3;
     }
     speech.update({ db: voice?.db ?? -100, on: voice !== null, mixed: false, sensitivity: 1 }, dt);
-    pipeline.frame({ voice: { open: speech.open, level: speech.level, samples }, settings, audio, mix, look: look.update(mix, dt), video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 1.2, clean: false }, dt);
+    pipeline.frame({ voice: { open: speech.open, level: speech.level, samples }, settings, audio, mix, look: look.update(mix, dt), video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 1.2, clean: false, edit: NOT_EDITING }, dt);
     if (t >= seconds - 1.2) lum.push(meanLuminance(pipeline.gpu.gl, 0, 0, canvas.width, canvas.height));
     await pause();
   }

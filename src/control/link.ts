@@ -1,6 +1,7 @@
 import type { Features } from '../analysis/features';
 import type { Binding } from './mapping';
 import type { Mix } from './mixer';
+import type { EditMode } from '../render/projection';
 import type { Settings } from './params';
 
 export interface DeviceOption { id: string; label: string }
@@ -23,6 +24,7 @@ export interface OutputState {
   black: boolean;
   clean: boolean;
   fullscreen: boolean;
+  editing: EditMode;
   problem: string;
   mixer: { values: Record<string, number>; known: string[]; mix: Mix };
   midi: { ports: string[]; problem: string; last: string };
@@ -36,6 +38,8 @@ export type Command =
   | { type: 'bind'; target: string; binding: Binding | null }
   | { type: 'bindings'; bindings: Record<string, Binding> }
   | { type: 'settings'; settings: Settings }
+  | { type: 'edit'; mode: EditMode }
+  | { type: 'brush'; radius: number }
   | { type: 'key'; key: string }
   | { type: 'retry' };
 

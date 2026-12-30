@@ -11,6 +11,7 @@ import { SceneTimer } from '../control/scenes';
 import { AudioSource, CameraSource, MicSource } from '../input/sources';
 import { Pipeline } from '../render/pipeline';
 import { Quality } from '../render/quality';
+import { Editor } from './editor';
 import { el, explain } from './dom';
 
 const KEY = 'dj-visuals-settings';
@@ -139,7 +140,7 @@ export function startOutput(host?: HTMLElement): void {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     audio.resume();
     mic.resume();
-    if (['b', ' ', 'm', 'f', '1', '2', '3', '4'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
+    if (['b', ' ', 'm', 'f', '1', '2', '3', '4', '5'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
   });
   for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { audio.resume(); mic.resume(); camera.wake(); });
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) problem = ''; });
@@ -153,10 +154,13 @@ export function startOutput(host?: HTMLElement): void {
   };
   navigator.mediaDevices.addEventListener('devicechange', () => void listDevices());
 
+  const editor = new Editor(canvas, () => settings, (s) => apply(s));
   link.onmessage = (e: MessageEvent<Command | OutputState>) => {
     const m = e.data;
     if (m.type === 'settings') apply(sanitize(m.settings));
     else if (m.type === 'key') key(m.key);
+    else if (m.type === 'edit') editor.setMode(m.mode);
+    else if (m.type === 'brush') editor.setBrush(m.radius);
     else if (m.type === 'virtual' || m.type === 'press') {
       // First touch without a controller: one open channel, like a deck that is playing.
       if (!CHANNELS.some((ch) => mixer.known.has(`ch${ch}-fader`))) for (const ch of CHANNELS) mixer.set(`ch${ch}-fader`, ch === 1 ? 1 : 0);
@@ -228,7 +232,7 @@ export function startOutput(host?: HTMLElement): void {
     } else if (now - lastVideoAt > 500) pipeline.vision.still();
     try {
       pipeline.setQuality(quality.level);
-      pipeline.frame({ settings, audio: features, mix, look: look.value, voice: { open: voice.open, level: voice.level, samples: said?.samples ?? null }, video: v, newVideoFrame, black, clean }, dt);
+      pipeline.frame({ settings, audio: features, mix, look: look.value, voice: { open: voice.open, level: voice.level, samples: said?.samples ?? null }, video: v, newVideoFrame, black, clean, edit: editor.state }, dt);
     } catch (e) {
       problem = e instanceof Error ? e.message : String(e);
       pipeline.dispose();
@@ -274,6 +278,7 @@ export function startOutput(host?: HTMLElement): void {
       mic: { ...mic.state, on: micOn, open: voice.open, level: voice.level },
       fps: Math.round(1000 / quality.avgMs), quality: quality.level,
       latencyMs: audio.tap ? Math.round(audio.tap.latencyMs() + quality.avgMs) : null,
+      editing: editor.state.mode,
       fullscreen: host !== undefined || document.fullscreenElement !== null,
     };
     link.postMessage(state);

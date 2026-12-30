@@ -37,13 +37,15 @@ export function startPhone(): void {
   link.onmessage = (e: MessageEvent<Command | OutputState>) => {
     if (e.data.type !== 'state') return;
     settings = e.data.settings;
+    editing = e.data.editing !== 'none';
     for (const c of choices) c.node.ariaPressed = String(c.on(settings));
     problem.textContent = [e.data.camera.problem, e.data.audio.problem].filter(Boolean).join(' ');
     problem.hidden = !problem.textContent;
   };
 
   const show = (on: boolean) => document.body.classList.toggle('picture-only', on);
-  picture.onclick = () => show(false);
+  let editing = false;
+  picture.onclick = () => { if (!editing) show(false); };
   document.body.classList.add('phone');
   document.body.replaceChildren(
     picture,

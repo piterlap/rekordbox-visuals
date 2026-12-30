@@ -112,6 +112,27 @@ export function startPanel(host?: HTMLElement): void {
     return b;
   });
 
+  const editBtns = ([['faces', 'Przesuń twarze'], ['dark', 'Zgaś poza drzewami'], ['light', 'Zapal z powrotem'], ['corners', 'Narożniki obrazu']] as const).map(([mode, label]) => {
+    const b = btn(label, () => send({ type: 'edit', mode: state?.editing === mode ? 'none' : mode }));
+    return { mode, b };
+  });
+  const editHelp = el('p', { className: 'learn-title', ariaLive: 'polite' });
+  const EDIT_HELP = {
+    none: '', faces: 'Przeciągnij twarze na pnie. Kółko myszy nad twarzą zmienia jej wielkość.',
+    dark: 'Zamaluj na obrazie miejsca, gdzie nie ma świecić. Kółko myszy zmienia pędzel.', light: 'Maluj miejsca, które mają znowu świecić.',
+    corners: 'Przeciągnij żółte kropki tak, żeby siatka na ścianie była prosta.',
+  };
+  const brush = el('input', { type: 'range', min: '0.01', max: '0.3', step: '0.01', value: '0.05' });
+  brush.oninput = () => send({ type: 'brush', radius: Number(brush.value) });
+  const projector = el('section', {}, el('h2', { textContent: 'Projektor i drzewa' }),
+    el('p', { className: 'dim', textContent: host ? 'Wybierz, co zmieniasz, i rysuj palcem po obrazie u góry.' : 'Wybierz, co zmieniasz, i rysuj myszą w oknie obrazu. Efekt od razu widać na drzewach.' }),
+    check('Tryb drzewa: czarne tło i mocne kolory (działa z każdym efektem)', () => settings.projector, (s, v) => { s.projector = v; }),
+    el('div', { className: 'row' }, ...editBtns.map((x) => x.b)), editHelp,
+    el('label', { className: 'field' }, 'Pędzel', brush),
+    el('div', { className: 'row' },
+      btn('Rozstaw twarze równo', () => change((s) => { s.faces = null; })), btn('Świeć wszędzie', () => { send({ type: 'edit', mode: 'none' }); change((s) => { s.mask = ''; }); }),
+      btn('Wyprostuj narożniki', () => change((s) => { s.corners = DEFAULTS.corners; }))));
+
   const live = el('div', { className: 'panel', hidden: true },
     el('section', {}, el('div', { className: 'status' }, ...Object.values(tiles).map((t) => t.node)), problems, retry,
       el('div', { className: 'row' }, blackBtn, cleanBtn, micBtn, demoBtn)),
@@ -125,6 +146,7 @@ export function startPanel(host?: HTMLElement): void {
         refreshers.push(() => { box.hidden = settings.effect !== e.id; });
         return box;
       })),
+    projector,
     mixer.node,
     micSection,
     el('section', {}, el('h2', { textContent: 'Kamera i dźwięk' }), el('div', { className: 'cols' },
@@ -149,7 +171,7 @@ export function startPanel(host?: HTMLElement): void {
 
   (host ?? document.body).replaceChildren(
     host ? '' : el('header', {}, el('h1', { textContent: 'Wizualizacje DJ' }), el('span', { className: 'dim' },
-      'W oknie obrazu: ', el('kbd', { textContent: '1' }), ' ', el('kbd', { textContent: '2' }), ' ', el('kbd', { textContent: '3' }), ' ', el('kbd', { textContent: '4' }), ' efekty, ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon')),
+      'W oknie obrazu: ', el('kbd', { textContent: '1' }), ' ', el('kbd', { textContent: '2' }), ' ', el('kbd', { textContent: '3' }), ' ', el('kbd', { textContent: '4' }), ' ', el('kbd', { textContent: '5' }), ' efekty, ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon')),
     host ? '' : el('div', { className: 'panel' }, intro), live);
 
   const refresh = () => refreshers.forEach((r) => r());
@@ -169,6 +191,8 @@ export function startPanel(host?: HTMLElement): void {
     source(tiles.camera, s.camera);
     source(tiles.audio, s.audio);
     tiles.effect.set(s.black ? 'Czarny ekran' : s.clean ? 'Czysta kamera' : EFFECTS.find((x) => x.id === s.settings.effect)!.name);
+    for (const x of editBtns) x.b.ariaPressed = String(s.editing === x.mode);
+    editHelp.textContent = EDIT_HELP[s.editing];
     tiles.fps.set(`${s.fps} kl./s, ${QUALITY_NAMES[s.quality]}`, s.fps >= 28 ? 'on' : 'off');
     blackBtn.ariaPressed = String(s.black);
     micBtn.ariaPressed = String(s.mic.on);
@@ -194,7 +218,7 @@ export function startPanel(host?: HTMLElement): void {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     const typing = e.target instanceof HTMLElement && e.target.matches('select');
-    if (k === 'b' || (/^[1234]$/.test(k) && !typing) || (k === 'm' && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
+    if (k === 'b' || (/^[1-5]$/.test(k) && !typing) || (k === 'm' && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
       e.preventDefault();
       send({ type: 'key', key: k });
     }

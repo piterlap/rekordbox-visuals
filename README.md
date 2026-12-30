@@ -35,8 +35,19 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 | 2 | Ogień | szybki ruch zapala płomienie |
 | 3 | Siatka echo | kafelki pokazują Cię z różnych momentów |
 | 4 | Smugi | zostawiasz za sobą opóźnione, rozmyte kopie |
+| 5 | Bóstwa | psychodeliczne twarze i żywe liście, najlepsze na drzewa |
 
 Każdy efekt ma własne suwaki w panelu, w części „Efekt”. Tam też włączysz automatyczną zmianę co 16, 32 lub 64 takty.
+
+## Projektor i drzewa
+
+1. Ustaw projektor i otwórz okno obrazu na pełnym ekranie. Wybierz efekt Bóstwa.
+2. W panelu, w części „Projektor i drzewa”, włącz „Tryb drzewa”.
+3. „Narożniki obrazu”: przeciągnij kropki, jeśli obraz jest krzywy.
+4. „Zgaś poza drzewami”: zamaluj niebo, ściany i ludzi.
+5. „Przesuń twarze”: przeciągnij każdą twarz na jej drzewo.
+
+Wszystko się zapisuje. Najlepiej działa na jasnych pniach i gęstych koronach, gdy jest naprawdę ciemno. Nie świeć ludziom w oczy.
 
 ## Na telefonie
 
