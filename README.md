@@ -29,6 +29,8 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 
 ## Na telefonie
 
+Adres: https://piterlap.github.io/rekordbox-visuals/
+
 Na telefonie obraz jest u góry, a ustawienia pod nim. Dotknij obrazu, żeby ruszył dźwięk demo. Przyciski pod obrazem włączają przednią lub tylną kamerę i mikrofon telefonu. Obraz i dźwięk nie opuszczają telefonu. „Tylko obraz” chowa ustawienia, a dotknięcie je przywraca. To podgląd: do setu służy komputer z Chrome.
 
 Strona dla GitHub Pages leży w folderze `docs`. Po zmianach w kodzie odświeża ją `npm run pages`.
