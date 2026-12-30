@@ -85,7 +85,7 @@ export function demoSection(bar: number): 'intro' | 'groove' | 'break' | 'drop' 
   return b < 4 ? 'intro' : b < 12 ? 'groove' : b < 16 ? 'break' : 'drop';
 }
 
-export interface DemoBeat { stream: MediaStream; setMix(mix: Mix): void; setMonitor(on: boolean): void; stop(): void }
+export interface DemoBeat { stream: MediaStream; resume(): void; setMix(mix: Mix): void; setMonitor(on: boolean): void; stop(): void }
 
 /** Simple house loop made of oscillators and noise. Silent unless monitor is on. */
 export function demoBeat(): DemoBeat {
@@ -185,6 +185,7 @@ export function demoBeat(): DemoBeat {
   const timer = setInterval(schedule, 60);
   return {
     stream: dest.stream,
+    resume: () => { if (ctx.state !== 'running') void ctx.resume(); },
     setMix: (m) => {
       const t = ctx.currentTime;
       const set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.02);
@@ -201,7 +202,7 @@ export function demoBeat(): DemoBeat {
 }
 
 /** Synthetic speech: whisper, normal voice, shout, pause. Never played aloud. */
-export function demoVoice(): { stream: MediaStream; stop(): void } {
+export function demoVoice(): { stream: MediaStream; resume(): void; stop(): void } {
   const ctx = new AudioContext();
   void ctx.resume();
   const dest = ctx.createMediaStreamDestination();
@@ -231,5 +232,9 @@ export function demoVoice(): { stream: MediaStream; stop(): void } {
     formants[0]!.setTargetAtTime(500 + 300 * Math.abs(Math.sin(syllable * 1.7)), ctx.currentTime, 0.03);
     formants[1]!.setTargetAtTime(1000 + 800 * Math.abs(Math.sin(syllable * 2.9)), ctx.currentTime, 0.03);
   }, 30);
-  return { stream: dest.stream, stop: () => { clearInterval(timer); void ctx.close(); } };
+  return {
+    stream: dest.stream,
+    resume: () => { if (ctx.state !== 'running') void ctx.resume(); },
+    stop: () => { clearInterval(timer); void ctx.close(); },
+  };
 }

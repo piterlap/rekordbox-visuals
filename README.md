@@ -27,6 +27,12 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 | `M` | czerwona fala mikrofonu: włącz i wyłącz |
 | Spacja | czysty obraz z kamery i powrót |
 
+## Na telefonie
+
+Na telefonie obraz jest u góry, a ustawienia pod nim. Dotknij obrazu, żeby ruszył dźwięk demo. „Tylko obraz” chowa ustawienia, a dotknięcie je przywraca. To podgląd: do setu służy komputer z Chrome.
+
+Strona dla GitHub Pages leży w folderze `docs`. Po zmianach w kodzie odświeża ją `npm run pages`.
+
 ## Mikser i stemy
 
 Bez kontrolera ruszaj suwakami w panelu, w części „Mikser i stemy”. W trybie demo sztuczny utwór reaguje na nie tak jak w prawdziwym mikserze.

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --open",
     "build": "tsc --noEmit && vite build && vite build --mode hardware",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pages": "npm run build && mkdir -p docs && sed 's/<head>/<head><meta name=\"robots\" content=\"noindex\">/' dist/index.html > docs/index.html"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

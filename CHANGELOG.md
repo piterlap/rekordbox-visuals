@@ -1,5 +1,14 @@
 # Dziennik zmian
 
+## Wersja na telefon (2026-12-30)
+
+- Na telefonie obraz i panel są na jednej stronie, a pierwsze uruchomienie zaczyna od demo.
+- `docs/index.html` to gotowa strona dla GitHub Pages. Odświeża ją `npm run pages`.
+
+### Czeka na test
+
+Prawdziwy iPhone: płynność, dźwięk demo, kamera i mikrofon. Sprawdzone tylko w Chromium udającym telefon.
+
 ## Iteracja 2c: czerwona fala głosu (2026-12-30)
 
 - Kształt prawdziwej fali głosu na dowolnym obrazie. Szept to cienka linia, krzyk to fala na około 40% wysokości ekranu.

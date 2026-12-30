@@ -8,7 +8,7 @@ import { mixerPanel } from './mixerPanel';
 const QUALITY_NAMES = ['najlepsza', 'średnia', 'lekka'];
 
 /** The laptop window: shows the state of the output window and changes its settings. */
-export function startPanel(): void {
+export function startPanel(host?: HTMLElement): void {
   const link = channel();
   const send = (c: Command) => link.postMessage(c);
   let settings: Settings = structuredClone(DEFAULTS);
@@ -132,10 +132,10 @@ export function startPanel(): void {
     el('p', { textContent: 'Otworzy się drugie okno. Zezwól w nim na kamerę i mikrofon, przeciągnij je na TV, kliknij i naciśnij F.' }),
     btn('Otwórz okno obrazu', open, 'main'));
 
-  document.body.replaceChildren(
-    el('header', {}, el('h1', { textContent: 'Wizualizacje DJ' }), el('span', { className: 'dim' },
+  (host ?? document.body).replaceChildren(
+    host ? '' : el('header', {}, el('h1', { textContent: 'Wizualizacje DJ' }), el('span', { className: 'dim' },
       'W oknie obrazu: ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon')),
-    el('div', { className: 'panel' }, intro), live);
+    host ? '' : el('div', { className: 'panel' }, intro), live);
 
   const refresh = () => refreshers.forEach((r) => r());
   let shownProblems = '';
@@ -174,7 +174,8 @@ export function startPanel(): void {
       problems.replaceChildren(...lines.map((t) => el('p', { className: 'warn', textContent: t })), el('p', { className: 'dim', textContent: latency }));
     }
   };
-  addEventListener('keydown', (e) => {
+  // On a phone the picture is on this page and handles keys itself.
+  if (!host) addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     const typing = e.target instanceof HTMLElement && e.target.matches('select');

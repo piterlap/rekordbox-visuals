@@ -20,22 +20,27 @@ const MAPPING_KEY = 'dj-visuals-mapping';
 function loadMapping(): Mapping {
   try { return new Mapping(sanitizeBindings(JSON.parse(localStorage.getItem(MAPPING_KEY) ?? 'null'))); } catch { return new Mapping(); }
 }
+function hasSettings(): boolean {
+  try { return localStorage.getItem(KEY) !== null; } catch { return false; }
+}
 function loadSettings(): Settings {
   try { return sanitize(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return sanitize(null); }
 }
 
-/** The TV window. Works on its own; the panel only watches and adjusts. */
-export function startOutput(): void {
-  document.title = 'Obraz na TV';
-  document.head.append(el('style', { textContent: `
+/** The TV window. Works on its own; the panel only watches and adjusts.
+ *  host: on a phone the picture shares one page with the panel. */
+export function startOutput(host?: HTMLElement): void {
+  if (!host) document.title = 'Obraz na TV';
+  if (!host) document.head.append(el('style', { textContent: `
     html, body { margin: 0; padding: 0; max-width: none; height: 100%; background: #000; overflow: hidden; cursor: none; }
     canvas { width: 100vw; height: 100vh; object-fit: contain; display: block; }` }));
   const canvas = el('canvas');
-  document.body.replaceChildren(canvas);
+  (host ?? document.body).replaceChildren(canvas);
 
   let settings = loadSettings();
   const url = new URLSearchParams(location.search);
-  if (url.has('demo')) settings = { ...settings, cameraId: 'demo', audioId: 'demo', mic: { ...settings.mic, source: 'demo' } };
+  // Phones start with the demo, so the first visit shows a picture before any permission questions.
+  if (url.has('demo') || (host && !hasSettings())) settings = { ...settings, cameraId: 'demo', audioId: 'demo', mic: { ...settings.mic, source: 'demo' } };
   const camera = new CameraSource();
   const audio = new AudioSource();
   const mic = new MicSource();
@@ -125,11 +130,11 @@ export function startOutput(): void {
   };
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    audio.tap?.resume();
-    mic.tap?.resume();
+    audio.resume();
+    mic.resume();
     if (['b', ' ', 'm', 'f'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
   });
-  addEventListener('pointerdown', () => { audio.tap?.resume(); mic.tap?.resume(); });
+  for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { audio.resume(); mic.resume(); });
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) problem = ''; });
 
   const listDevices = async () => {
@@ -260,7 +265,7 @@ export function startOutput(): void {
       mic: { ...mic.state, on: micOn, open: voice.open, level: voice.level },
       fps: Math.round(1000 / quality.avgMs), quality: quality.level,
       latencyMs: audio.tap ? Math.round(audio.tap.latencyMs() + quality.avgMs) : null,
-      fullscreen: document.fullscreenElement !== null,
+      fullscreen: host !== undefined || document.fullscreenElement !== null,
     };
     link.postMessage(state);
   }, 100);

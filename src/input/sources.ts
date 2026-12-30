@@ -112,6 +112,8 @@ export class AudioSource extends Source {
     this.beat?.stop();
     this.tap = this.beat = null;
   }
+  /** Browsers may keep sound asleep until the first touch. */
+  resume(): void { this.tap?.resume(); this.beat?.resume(); }
   /** The demo beat goes through the virtual mixer, like music through a real one. */
   setMix(mix: Mix): void { this.beat?.setMix(mix); }
   setMonitor(on: boolean): void {
@@ -123,21 +125,21 @@ export class AudioSource extends Source {
 /** A microphone on its own input. When the voice comes with the music, this stays off. */
 export class MicSource extends Source {
   tap: AudioTap | null = null;
-  private stopDemo: (() => void) | null = null;
+  private demo: ReturnType<typeof demoVoice> | null = null;
 
   constructor() { super('Mikrofon', 'audioinput', /$^/); }
 
   protected async open(id: string): Promise<MediaStreamTrack> {
     if (id === 'demo') {
-      const voice = demoVoice();
-      this.stopDemo = voice.stop;
+      const voice = (this.demo = demoVoice());
       this.tap = await tapStream(voice.stream);
     } else this.tap = await openAudio(id);
     return this.tap.track;
   }
   protected close(): void {
     this.tap?.stop();
-    this.stopDemo?.();
-    this.tap = this.stopDemo = null;
+    this.demo?.stop();
+    this.tap = this.demo = null;
   }
+  resume(): void { this.tap?.resume(); this.demo?.resume(); }
 }
