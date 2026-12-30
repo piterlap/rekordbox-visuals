@@ -1,4 +1,6 @@
 import type { Features } from '../analysis/features';
+import type { LookState } from '../control/look';
+import type { Mix } from '../control/mixer';
 import type { ParamDef } from '../control/params';
 import type { Gpu, Size, Target } from '../render/gl';
 
@@ -9,7 +11,8 @@ export interface FrameInput {
   center: Target; // 1x1, xy = where the DJ is
   audio: Features;
   params: Record<string, number>;
-  layers: readonly [rhythm: number, human: number, space: number]; // 0..1 each
+  look: LookState; // knobs and stem layers
+  mix: Mix;
 }
 
 export interface Effect {

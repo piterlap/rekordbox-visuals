@@ -3,6 +3,7 @@ import './panel.css';
 import { channel, type Command, type DeviceOption, type OutputState } from '../control/link';
 import { DEFAULTS, FLUID_PARAMS, type ParamDef, type Settings } from '../control/params';
 import { btn, el } from './dom';
+import { mixerPanel } from './mixerPanel';
 
 const QUALITY_NAMES = ['najlepsza', 'średnia', 'lekka'];
 
@@ -85,12 +86,15 @@ export function startPanel(): void {
     change((s) => { s.cameraId = s.audioId = on ? '' : 'demo'; });
   });
 
+  const mixer = mixerPanel(send, (on) => { change((s) => { s.midi = on; }); });
+
   const live = el('div', { className: 'panel', hidden: true },
     el('section', {}, el('div', { className: 'status' }, ...Object.values(tiles).map((t) => t.node)), problems, retry,
       el('div', { className: 'row' }, blackBtn, cleanBtn, demoBtn)),
     el('section', {}, el('h2', { textContent: 'Płyn' }), el('div', { className: 'cols' },
       ...FLUID_PARAMS.map((p) => slider(p, () => settings.params[p.id]!, (s, v) => { s.params[p.id] = v; }))),
       btn('Przywróć ustawienia Płynu', () => { change((s) => { s.params = { ...DEFAULTS.params }; }); refresh(); })),
+    mixer.node,
     el('section', {}, el('h2', { textContent: 'Kamera i dźwięk' }), el('div', { className: 'cols' },
       choice('Kamera', () => [{ id: '', label: 'Automatycznie (najpierw iPhone lub GoPro)' }, ...(state?.cameras ?? []), { id: 'demo', label: 'Demo: rysowana postać' }, { id: 'off', label: 'Bez kamery' }],
         () => settings.cameraId, (s, v) => { s.cameraId = v; }),
@@ -124,6 +128,7 @@ export function startPanel(): void {
     seenAt = performance.now();
     live.hidden = false;
     intro.hidden = true;
+    mixer.update(s);
     for (const b of bars) b.fill.style.transform = `scaleX(${s.features[b.id]})`;
     // While a slider is being dragged, the panel is right and the echo from the output is old.
     if (performance.now() - touchedAt > 600) { settings = structuredClone(s.settings); refresh(); }

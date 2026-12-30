@@ -11,6 +11,17 @@ const QUALITY: { vel: Dim; dye: Dim; iterations: number }[] = [
   { vel: [128, 72], dye: [480, 270], iterations: 8 },
 ];
 
+/** Every deck has its own palette, starting from the chosen one. Colours melt, never jump. */
+function melt(current: Float32Array, first: number, decks: readonly number[], dt: number): void {
+  if (!decks.some((w) => w > 0)) return; // nothing audible: keep the last colours
+  const k = 1 - Math.exp(-dt / 0.35);
+  for (let i = 0; i < 12; i++) {
+    let goal = 0;
+    decks.forEach((w, deck) => { goal += w * PALETTES[(Math.round(first) + deck) % PALETTES.length]![i]!; });
+    current[i]! += (goal - current[i]!) * k;
+  }
+}
+
 export class Fluid implements Effect {
   id = 'fluid';
   name = 'Płyn';
@@ -25,6 +36,11 @@ export class Fluid implements Effect {
   private rings = [9, 9, 9, 9];
   private nextRing = 0;
   private palette = new Float32Array(PALETTES[0]!);
+  private humanPalette = new Float32Array(PALETTES[0]!);
+  private spread = 1;
+  private slam = 0;
+  private turn = 0;
+  private turnGoal = 0;
 
   init(gpu: Gpu): void {
     this.gpu = gpu;
@@ -52,21 +68,25 @@ export class Fluid implements Effect {
 
   update(input: FrameInput, dt: number): void {
     const { gpu, vel, pressure, dye } = this;
-    const { audio, params: p, layers, time } = input;
+    const { audio, params: p, look, time } = input;
+    const layers = look.layers;
     this.rings.forEach((age, i) => { this.rings[i] = Math.min(9, age + dt); });
-    if (audio.hit) {
+    if (audio.hit || look.slam || look.returned) {
+      this.turnGoal += Math.PI / 12;
       this.rings[this.nextRing] = 0;
       this.nextRing = (this.nextRing + 1) % 4;
     }
-    // Palettes melt into each other instead of jumping.
-    const goal = PALETTES[Math.round(p.palette!)] ?? PALETTES[0]!;
-    const k = 1 - Math.exp(-dt / 0.6);
-    for (let i = 0; i < 12; i++) this.palette[i]! += (goal[i]! - this.palette[i]!) * k;
+    this.turn += (this.turnGoal - this.turn) * (1 - Math.exp(-dt / 0.07));
+    this.slam = look.slam ? 1 : this.slam * Math.exp(-dt / 0.15);
+    this.spread = layers[2] < 0.05 ? 0 : Math.min(1, this.spread + dt / 0.8);
+    melt(this.palette, p.palette!, input.mix.instFrom, dt);
+    melt(this.humanPalette, p.palette!, input.mix.vocalFrom, dt);
 
     gpu.draw(S.FORCES, vel.write, {
       uVel: vel.read, uMotion: input.motion, uCenter: input.center, uDt: dt, uTime: time,
       uStrength: p.motion!, uViscosity: p.viscosity!, uSwirl: p.swirl!,
       uBass: audio.bass, uMid: audio.mid, uHigh: audio.high, uRhythm: layers[0], uSpace: layers[2],
+      uLow: look.low, uSlam: this.slam,
     });
     vel.swap();
     gpu.draw(S.CURL, this.curl, { uVel: vel.read });
@@ -80,7 +100,7 @@ export class Fluid implements Effect {
     gpu.draw(S.PROJECT, vel.write, { uVel: vel.read, uPressure: pressure.read });
     vel.swap();
     gpu.draw(S.DYE, dye.write, {
-      uDye: dye.read, uVel: vel.read, uMotion: input.motion, uCamera: input.camera, uPalette: this.palette,
+      uDye: dye.read, uVel: vel.read, uMotion: input.motion, uCamera: input.camera, uPalette: this.palette, uHumanPalette: this.humanPalette,
       uDt: dt, uTime: time, uFade: 0.12 + 2.2 * p.fade! ** 2, uBass: audio.bass, uEnergy: audio.energy,
       uStrength: p.motion!, uHuman: layers[1], uSpace: layers[2],
     });
@@ -90,8 +110,9 @@ export class Fluid implements Effect {
   render(input: FrameInput, target: Target): void {
     this.gpu.draw(S.COMPOSITE, target, {
       uDye: this.dye.read, uCamera: input.camera, uMotion: input.motion, uCenter: input.center,
-      uPalette: this.palette, uLayers: input.layers, uRings: this.rings,
-      uBass: input.audio.bass, uHigh: input.audio.high, uVisible: input.params.visible!, uTime: input.time,
+      uPalette: this.palette, uHumanPalette: this.humanPalette, uLayers: input.look.layers, uRings: this.rings,
+      uCut: [input.look.low, input.look.mid, input.look.high, Math.max(0, input.look.filter)],
+      uSpread: this.spread, uTurn: this.turn, uBass: input.audio.bass, uMid: input.audio.mid, uHigh: input.audio.high, uVisible: input.params.visible!, uTime: input.time,
     });
   }
 

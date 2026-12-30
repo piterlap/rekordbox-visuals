@@ -1,4 +1,5 @@
 import type { SourceState } from '../control/link';
+import type { Mix } from '../control/mixer';
 import { explain } from '../ui/dom';
 import { openAudio, tapStream, type AudioTap } from './audio';
 import { openCamera } from './camera';
@@ -111,6 +112,8 @@ export class AudioSource extends Source {
     this.beat?.stop();
     this.tap = this.beat = null;
   }
+  /** The demo beat goes through the virtual mixer, like music through a real one. */
+  setMix(mix: Mix): void { this.beat?.setMix(mix); }
   setMonitor(on: boolean): void {
     this.monitor = on;
     this.beat?.setMonitor(on);

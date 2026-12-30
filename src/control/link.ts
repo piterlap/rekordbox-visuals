@@ -1,4 +1,6 @@
 import type { Features } from '../analysis/features';
+import type { Binding } from './mapping';
+import type { Mix } from './mixer';
 import type { Settings } from './params';
 
 export interface DeviceOption { id: string; label: string }
@@ -21,8 +23,17 @@ export interface OutputState {
   clean: boolean;
   fullscreen: boolean;
   problem: string;
+  mixer: { values: Record<string, number>; known: string[]; mix: Mix };
+  midi: { ports: string[]; problem: string; last: string };
+  bindings: Record<string, Binding>;
+  learning: string | null; // target waiting for a movement
 }
 export type Command =
+  | { type: 'virtual'; id: string; value: number } // mixer moved in the panel
+  | { type: 'press'; id: string }
+  | { type: 'learn'; target: string | null }
+  | { type: 'bind'; target: string; binding: Binding | null }
+  | { type: 'bindings'; bindings: Record<string, Binding> }
   | { type: 'settings'; settings: Settings }
   | { type: 'key'; key: string }
   | { type: 'retry' };

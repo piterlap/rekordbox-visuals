@@ -1,5 +1,19 @@
 # Dziennik zmian
 
+## Iteracje 2a i 2b: ręce i stemy sterują obrazem (2026-12-30)
+
+- 2a: EQ, filtr, fadery i crossfader zmieniają obraz. Kanał, którego nie słychać, niczego nie zmienia.
+- 2a: przypisywanie gałek, przycisków i suwaków Płynu, także z raportu `midi-flx10.json`.
+- 2b: stemy włączają trzy warstwy: Drums to geometria i uderzenia, Vocal to sylwetka, Instrumental to płyn. Każdy deck ma swoją paletę.
+- Wirtualny mikser w panelu. Beat demo ma osobne bębny, wokal i instrumental.
+- Domyślne ustawienia pełnią rolę presetu „House”. Zmiany sceny co 16 lub 32 takty dojdą razem z tempem w iteracji 3.
+
+Gdy ruszył już któryś fader, kanał z nieznaną pozycją fadera liczy się jako cichy. Inaczej nieużywane kanały 3 i 4 osłabiałyby reakcje.
+
+### Czeka na test z FLX10
+
+Prawdziwe numery MIDI, zachowanie przycisków stemów i stan stemów po załadowaniu utworu.
+
 ## Iteracja 1: pierwszy efekt, Płyn (2026-12-30)
 
 Zrobiona przed testem FLX10 na prośbę Piotrka, bo nie potrzebuje kontrolera.

@@ -32,12 +32,13 @@ export interface Settings {
   crop: { left: number; right: number; top: number; bottom: number };
   quality: number; // -1 = automatic
   monitor: boolean; // play the demo beat aloud
+  midi: boolean; // connect to the controller
 }
 
 export const DEFAULTS: Settings = {
   params: Object.fromEntries(FLUID_PARAMS.map((p) => [p.id, p.default])),
   cameraId: '', audioId: '', mirror: true, rotate: 0, brightness: 1, contrast: 1,
-  crop: { left: 0, right: 0, top: 0, bottom: 0 }, quality: -1, monitor: false,
+  crop: { left: 0, right: 0, top: 0, bottom: 0 }, quality: -1, monitor: false, midi: false,
 };
 
 const num = (v: unknown, min: number, max: number, fallback: number) =>
@@ -63,5 +64,6 @@ export function sanitize(input: unknown): Settings {
     crop: { left: side('left'), right: side('right'), top: side('top'), bottom: side('bottom') },
     quality: [-1, 0, 1, 2].includes(s.quality as number) ? (s.quality as number) : -1,
     monitor: flag(s.monitor, DEFAULTS.monitor),
+    midi: flag(s.midi, DEFAULTS.midi),
   };
 }

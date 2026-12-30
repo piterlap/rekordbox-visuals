@@ -15,7 +15,7 @@ vec2 curlNoise(vec2 p) {
 
 export const FORCES = ASPECT + NOISE + `
 uniform sampler2D uVel, uMotion, uCenter;
-uniform float uDt, uTime, uStrength, uViscosity, uBass, uMid, uHigh, uSwirl, uSpace, uRhythm;
+uniform float uDt, uTime, uStrength, uViscosity, uBass, uMid, uHigh, uSwirl, uSpace, uRhythm, uLow, uSlam;
 void main() {
   vec2 back = uv - uDt * texture(uVel, uv).xy / A;
   vec2 v = texture(uVel, back).xy;
@@ -37,6 +37,10 @@ void main() {
   vec2 d = (uv - texture(uCenter, vec2(0.5)).xy) * A;
   float r = length(d);
   v += uRhythm * uDt * uBass * uBass * 9.0 * d / (r + 0.08) * exp(-r * r * 7.0);
+
+  // Bass cut: weight is gone, everything floats up. Bass back: it drops and gathers.
+  v.y += uDt * uLow * (0.5 + 2.5 * m.w);
+  v -= uDt * uSlam * (d * 9.0 * exp(-r * r * 3.0) + vec2(0.0, 5.0) * exp(-r * r * 4.0));
 
   vec2 wall = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - uv);
   o = vec4(clamp(v, -4.0, 4.0) * wall.x * wall.y, 0.0, 1.0);
@@ -92,6 +96,7 @@ void main() {
 export const DYE = ASPECT + `
 uniform sampler2D uDye, uVel, uMotion, uCamera;
 uniform vec3 uPalette[4];
+uniform vec3 uHumanPalette[4];
 uniform float uDt, uTime, uFade, uBass, uEnergy, uStrength, uHuman, uSpace;
 void main() {
   vec3 c = texture(uDye, uv - uDt * texture(uVel, uv).xy / A).rgb;
@@ -101,7 +106,7 @@ void main() {
   vec4 m = texture(uMotion, uv);
   vec3 cam = texture(uCamera, uv).rgb;
   float y = luma(cam);
-  vec3 ink = mix(uPalette[1], uPalette[2], smoothstep(0.15, 0.7, y)) * (0.3 + 0.8 * y) + cam * 0.25;
+  vec3 ink = mix(uHumanPalette[1], uHumanPalette[2], smoothstep(0.15, 0.7, y)) * (0.3 + 0.8 * y) + cam * 0.25;
   c += uHuman * ink * uDt * uStrength * (m.z * 3.0 + m.w * 0.25) * (0.6 + uBass);
 
   // Wandering sources feed the background with colour.
@@ -118,9 +123,11 @@ void main() {
 export const COMPOSITE = ASPECT + NOISE + `
 uniform sampler2D uDye, uCamera, uMotion, uCenter;
 uniform vec3 uPalette[4];
+uniform vec3 uHumanPalette[4];
 uniform vec3 uLayers; // rhythm, human, space
 uniform vec4 uRings; // seconds since the last four bass hits
-uniform float uBass, uHigh, uVisible, uTime;
+uniform vec4 uCut; // low, mid, high cut and high-pass amount
+uniform float uBass, uMid, uHigh, uVisible, uTime, uSpread, uTurn;
 
 vec3 spaceLayer(vec2 p) {
   vec2 px = 1.5 / vec2(textureSize(uDye, 0));
@@ -132,7 +139,12 @@ vec3 spaceLayer(vec2 p) {
   float gloss = pow(max(0.0, dot(n, normalize(vec3(-0.35, 0.5, 0.8)))), 40.0) * smoothstep(0.05, 0.5, luma(c));
   float peak = max(c.r, max(c.g, c.b)) + 0.0001;
   c *= (1.0 - exp(-peak * 1.6)) / peak; // brightens without shifting the hue
-  return c * shade + gloss * mix(uPalette[3], vec3(1.0), 0.4) * (0.08 + 0.4 * uHigh);
+  vec3 full = c * shade + gloss * mix(uPalette[3], vec3(1.0), 0.4) * (0.08 + 0.4 * uHigh) * (1.0 - uCut.z);
+  // High-pass filter: the body disappears, thin bright contour lines remain.
+  float h = sqrt(peak) * 6.0;
+  float line = 1.0 - smoothstep(0.0, 1.6, abs(fract(h) - 0.5) / (fwidth(h) + 0.0001));
+  vec3 thin = c * 0.12 + line * smoothstep(0.03, 0.12, peak) * mix(c / (max(c.r, max(c.g, c.b)) + 0.001), vec3(1.0), 0.45) * 0.75;
+  return mix(full, thin, uCut.w);
 }
 
 float edges(vec2 p) {
@@ -142,7 +154,27 @@ float edges(vec2 p) {
   return smoothstep(0.05, 0.35, length(vec2(x, y)));
 }
 
+// Nested hexagons and spokes that grow with the bass and turn a step on every hit.
+float geometry(vec2 d) {
+  float s = sin(uTurn), c = cos(uTurn);
+  vec2 q = abs(mat2(c, -s, s, c) * d);
+  float hex = max(q.x * 0.866 + q.y * 0.5, q.y);
+  float g = 0.0;
+  for (int i = 0; i < 5; i++) {
+    float k = float(i);
+    float size = 0.1 + k * 0.17 + uBass * (0.05 + 0.02 * k);
+    g += smoothstep(0.004 + 0.007 * uBass, 0.0, abs(hex - size) - 0.0015) * (1.0 - 0.14 * k);
+  }
+  float a = atan(d.y, d.x) - uTurn;
+  float spoke = abs(fract(a / 6.28318 * 12.0) - 0.5) / 12.0 * 6.28318 * length(d);
+  g += smoothstep(0.004, 0.0, spoke) * uBass * smoothstep(0.12, 0.5, length(d)) * 0.7;
+  return g;
+}
+
 void main() {
+  float rhythm = uLayers.x, human = uLayers.y, space = uLayers.z;
+  float solo = human * (1.0 - max(rhythm, space)); // acapella
+  float beat = uBass * rhythm;
   vec2 center = texture(uCenter, vec2(0.5)).xy;
   vec2 d = (uv - center) * A;
   float r = length(d);
@@ -157,27 +189,37 @@ void main() {
     bend += exp(-x * x * 260.0) * power;
     line += exp(-x * x * 9000.0) * power;
   }
-  vec2 p = uv - uLayers.x * dir / A * bend * 0.045;
-  p = center + (p - center) * (1.0 - 0.04 * uBass * uLayers.x);
+  vec2 p = uv - rhythm * dir / A * bend * 0.045;
+  p = center + (p - center) * (1.0 - 0.04 * beat);
 
-  vec3 col = uLayers.z * spaceLayer(p);
+  // Space: after the instrumental returns, colour spreads from the DJ outwards.
+  vec3 col = space * mix(0.3, 1.0, smoothstep(r - 0.3, r, uSpread * 1.6)) * spaceLayer(p);
 
   // Human: the DJ stands out where the picture differs from the empty room.
-  float here = texture(uMotion, p).w;
-  vec3 cam = texture(uCamera, p).rgb;
+  // Bass cut lifts the figure and lets it dissolve.
+  float smoke = noise(uv * A * 7.0 - vec2(0.0, uTime * 0.9));
+  vec2 q = p + uCut.x * vec2((noise(uv * A * 5.0 + uTime * 0.5) - 0.5) * 0.06, -0.045 - 0.05 * smoke);
+  float here = texture(uMotion, q).w;
+  vec3 cam = texture(uCamera, q).rgb;
   float y = luma(cam);
-  vec3 toned = mix(cam, mix(uPalette[0] * 0.25, mix(uPalette[2], vec3(1.0), 0.35), smoothstep(0.05, 0.85, y)) * (0.35 + y), 0.6);
-  float amount = uLayers.y * pow(uVisible, 0.75) * mix(0.65, 1.0, here);
+  vec3 toned = mix(cam, mix(uHumanPalette[0] * 0.25, mix(uHumanPalette[2], vec3(1.0), 0.35), smoothstep(0.05, 0.85, y)) * (0.35 + y), 0.6);
+  toned = mix(toned, uHumanPalette[0] * 0.2, uCut.y); // mids cut: no face, no detail
+  float visible = mix(uVisible, max(uVisible, 0.9), solo);
+  float amount = human * pow(visible, 0.75) * mix(mix(0.3, 0.65, max(space, rhythm)), 1.0, here);
+  amount *= mix(1.0, smoothstep(0.3, 0.7, smoke), uCut.x * 0.85) * (1.0 - 0.5 * uCut.y);
   col = mix(col, toned * 1.25, amount);
-  float glow = edges(p) * mix(0.35, 1.0, here) * uLayers.y * (0.15 + uVisible) * (0.55 + 0.9 * uBass);
-  col += glow * mix(uPalette[3], vec3(1.0), 0.25) * 0.8;
+  float glow = edges(q) * mix(0.35 * (1.0 - 0.6 * solo), 1.0, here) * human * (0.15 + visible)
+             * (0.55 + 0.9 * beat + 0.5 * uMid * (1.0 - rhythm)) * (1.0 + 1.3 * uCut.y + 0.8 * solo) * (1.0 - 0.4 * uCut.x);
+  col += glow * mix(uHumanPalette[3], vec3(1.0), 0.25) * 0.8;
 
-  col += uLayers.x * line * mix(uPalette[3], vec3(1.0), 0.3) * 0.35;
+  // Drums alone are almost colourless geometry; in a full mix it stays a hint.
+  col += rhythm * geometry(d) * mix(vec3(0.9), uPalette[3], 0.3) * mix(0.6 + 0.4 * uBass, 0.07 + 0.12 * uBass, max(space, human * 0.7));
+  col += rhythm * line * mix(uPalette[3], vec3(1.0), 0.3) * 0.35;
 
   // Highs: tiny sparks riding on the liquid.
   vec2 cell = floor(uv * A * 90.0);
   float seed = hash(cell + floor(uTime * 9.0) * 0.37);
   vec2 f = fract(uv * A * 90.0) - 0.5;
-  col += step(0.992, seed) * exp(-dot(f, f) * 30.0) * uHigh * uLayers.z * smoothstep(0.05, 0.3, luma(col)) * 0.9;
+  col += step(0.992, seed) * exp(-dot(f, f) * 30.0) * uHigh * space * (1.0 - uCut.z) * smoothstep(0.05, 0.3, luma(col)) * 0.9;
   o = vec4(col, 1.0);
 }`;

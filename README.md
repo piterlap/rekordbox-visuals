@@ -4,7 +4,7 @@ Są tu dwie strony. Każda to jeden plik, bez instalacji i bez internetu:
 
 | Plik | Do czego |
 |---|---|
-| `wizualizacje.html` | **iteracja 1**: pierwszy efekt, Płyn. Działa bez FLX10 |
+| `wizualizacje.html` | **iteracje 1, 2a i 2b**: efekt Płyn sterowany gałkami i stemami. Działa też bez FLX10 |
 | `test-sprzetu.html` | **iteracja 0**: sprawdza kamerę, dźwięk i kontroler DDJ-FLX10 |
 
 Pełny plan: `PROMPT_wizualizacje_DJ.md`.
@@ -25,6 +25,17 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 | `F` | pełny ekran (tylko w oknie obrazu) |
 | `B` | czarny ekran i powrót |
 | Spacja | czysty obraz z kamery i powrót |
+
+## Mikser i stemy
+
+Bez kontrolera ruszaj suwakami w panelu, w części „Mikser i stemy”. W trybie demo sztuczny utwór reaguje na nie tak jak w prawdziwym mikserze.
+
+Z FLX10:
+
+1. Kliknij „Połącz kontroler” i w oknie obrazu zezwól na MIDI.
+2. Kliknij „Wczytaj raport z testu” i wybierz `midi-flx10.json`. Bez raportu kliknij „Przypisz gałki”, potem kontrolkę w panelu, i rusz ją na FLX10.
+3. Porusz raz każdą gałką i faderem. Dopóki tego nie zrobisz, przy nazwie widać „?”.
+4. Gdy stan stemów w panelu nie zgadza się z rekordboxem, kliknij literę D, V lub I albo „Włącz wszystkie stemy”.
 
 ## Najczęstsze problemy
 

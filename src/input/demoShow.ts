@@ -1,3 +1,5 @@
+import type { Mix } from '../control/mixer';
+
 /** A drawn person in a 1280x720 room at time t, moving to an imaginary beat. */
 export function drawPerson(c: CanvasRenderingContext2D, t: number): void {
   const limb = (...p: [number, number][]) => {
@@ -83,7 +85,7 @@ export function demoSection(bar: number): 'intro' | 'groove' | 'break' | 'drop' 
   return b < 4 ? 'intro' : b < 12 ? 'groove' : b < 16 ? 'break' : 'drop';
 }
 
-export interface DemoBeat { stream: MediaStream; setMonitor(on: boolean): void; stop(): void }
+export interface DemoBeat { stream: MediaStream; setMix(mix: Mix): void; setMonitor(on: boolean): void; stop(): void }
 
 /** Simple house loop made of oscillators and noise. Silent unless monitor is on. */
 export function demoBeat(): DemoBeat {
@@ -94,26 +96,39 @@ export function demoBeat(): DemoBeat {
   const dest = ctx.createMediaStreamDestination();
   const speakers = ctx.createGain();
   speakers.gain.value = 0;
-  out.connect(dest);
-  out.connect(speakers).connect(ctx.destination);
+  const filter = (type: BiquadFilterType, frequency: number) => {
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = frequency;
+    return f;
+  };
+  const eq = { low: filter('lowshelf', 180), mid: filter('peaking', 900), high: filter('highshelf', 3000) };
+  eq.mid.Q.value = 0.6;
+  const lowPass = filter('lowpass', 20_000);
+  const highPass = filter('highpass', 10);
+  out.connect(eq.low).connect(eq.mid).connect(eq.high).connect(lowPass).connect(highPass);
+  highPass.connect(dest);
+  highPass.connect(speakers).connect(ctx.destination);
+  const bus = { drums: ctx.createGain(), vocal: ctx.createGain(), inst: ctx.createGain() };
+  for (const b of Object.values(bus)) b.connect(out);
 
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
-  const envelope = (at: number, peak: number, length: number) => {
+  const envelope = (to: GainNode, at: number, peak: number, length: number) => {
     const g = ctx.createGain();
     g.gain.setValueAtTime(peak, at);
     g.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    g.connect(out);
+    g.connect(to);
     return g;
   };
-  const tone = (at: number, type: OscillatorType, hz: number, peak: number, length: number, slideTo?: number) => {
+  const tone = (to: GainNode, at: number, type: OscillatorType, hz: number, peak: number, length: number, slideTo?: number) => {
     const o = ctx.createOscillator();
     o.type = type;
     o.frequency.setValueAtTime(hz, at);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, at + length * 0.4);
-    o.connect(envelope(at, peak, length));
+    o.connect(envelope(to, at, peak, length));
     o.start(at);
     o.stop(at + length);
   };
@@ -123,9 +138,24 @@ export function demoBeat(): DemoBeat {
     const f = ctx.createBiquadFilter();
     f.type = 'highpass';
     f.frequency.value = hz;
-    s.connect(f).connect(envelope(at, peak, length));
+    s.connect(f).connect(envelope(bus.drums, at, peak, length));
     s.start(at, Math.random() * 0.5);
     s.stop(at + length);
+  };
+
+  // "Aah": a saw through two formants.
+  const sing = (at: number, hz: number, length: number) => {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(hz * 0.97, at);
+    o.frequency.linearRampToValueAtTime(hz, at + 0.08);
+    for (const formant of [750, 1200]) {
+      const f = filter('bandpass', formant);
+      f.Q.value = 6;
+      o.connect(f).connect(envelope(bus.vocal, at, 0.5, length));
+    }
+    o.start(at);
+    o.stop(at + length);
   };
 
   let step = 0;
@@ -137,12 +167,13 @@ export function demoBeat(): DemoBeat {
       const s = step % 16;
       const part = demoSection(bar);
       const full = part === 'groove' || part === 'drop';
-      if (full && s % 4 === 0) tone(next, 'sine', 140, 0.9, 0.32, 48);
-      if (full && s % 4 === 2) tone(next, 'triangle', [55, 55, 65.4, 49][bar % 4]!, 0.4, 0.2);
+      if (full && s % 4 === 0) tone(bus.drums, next, 'sine', 140, 0.9, 0.32, 48);
+      if (full && s % 4 === 2) tone(bus.inst, next, 'triangle', [55, 55, 65.4, 49][bar % 4]!, 0.4, 0.2);
       if (s % 4 === 2) hiss(next, 7000, part === 'intro' ? 0.12 : 0.22, 0.09);
       if (part === 'drop') hiss(next, 9000, 0.08, 0.04);
       if (full && s % 8 === 4) hiss(next, 1800, 0.25, 0.16);
-      if (s === 0 || s === 6 || s === 11) for (const r of [1, 1.2, 1.5]) tone(next, 'sawtooth', [220, 220, 261.6, 196][bar % 4]! * r, 0.05, 0.35);
+      if (s === 0 || s === 6 || s === 11) for (const r of [1, 1.2, 1.5]) tone(bus.inst, next, 'sawtooth', [220, 220, 261.6, 196][bar % 4]! * r, 0.05, 0.35);
+      if (part !== 'intro' && bar % 2 === 0 && (s === 0 || s === 6 || s === 12)) sing(next, [440, 523, 392][s / 6]!, 0.5);
       if (part === 'break') {
         const progress = ((bar % 24) - 12 + s / 16) / 4;
         if (s % (progress > 0.75 ? 1 : progress > 0.5 ? 2 : 4) === 0) hiss(next, 1200 + progress * 5000, 0.05 + 0.25 * progress, 0.1);
@@ -154,6 +185,16 @@ export function demoBeat(): DemoBeat {
   const timer = setInterval(schedule, 60);
   return {
     stream: dest.stream,
+    setMix: (m) => {
+      const t = ctx.currentTime;
+      const set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.02);
+      set(eq.low.gain, -36 * m.low);
+      set(eq.mid.gain, -26 * m.mid);
+      set(eq.high.gain, -36 * m.high);
+      set(lowPass.frequency, 20_000 * 0.008 ** Math.max(0, -m.filter));
+      set(highPass.frequency, 10 * 400 ** Math.max(0, m.filter));
+      for (const id of ['drums', 'vocal', 'inst'] as const) set(bus[id].gain, m.stems[id]);
+    },
     setMonitor: (on) => speakers.gain.setTargetAtTime(on ? 0.6 : 0, ctx.currentTime, 0.05),
     stop: () => { clearInterval(timer); void ctx.close(); },
   };

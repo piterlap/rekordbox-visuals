@@ -1,14 +1,24 @@
 import { AudioFeatures } from '../analysis/features';
 import { channel, type Command, type DeviceOption, type OutputState } from '../control/link';
-import { sanitize, type Settings } from '../control/params';
+import { Learner } from '../control/learn';
+import { Look } from '../control/look';
+import { describe, isTarget, Mapping, sanitizeBindings } from '../control/mapping';
+import { CHANNELS, isMixerControl, Mixer } from '../control/mixer';
+import { FLUID_PARAMS, sanitize, type Settings } from '../control/params';
+import { listenMidi, parseMidi } from '../input/midi';
 import { AudioSource, CameraSource } from '../input/sources';
 import { Pipeline } from '../render/pipeline';
 import { Quality } from '../render/quality';
-import { el } from './dom';
+import { el, explain } from './dom';
 
 const KEY = 'dj-visuals-settings';
 const QUIET = { bass: 0, mid: 0, high: 0 };
 
+const MAPPING_KEY = 'dj-visuals-mapping';
+
+function loadMapping(): Mapping {
+  try { return new Mapping(sanitizeBindings(JSON.parse(localStorage.getItem(MAPPING_KEY) ?? 'null'))); } catch { return new Mapping(); }
+}
 function loadSettings(): Settings {
   try { return sanitize(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return sanitize(null); }
 }
@@ -41,6 +51,44 @@ export function startOutput(): void {
   let cameras: DeviceOption[] = [];
   let microphones: DeviceOption[] = [];
 
+  const mixer = new Mixer();
+  const look = new Look();
+  const mapping = loadMapping();
+  let learner: Learner | null = null;
+  let mix = mixer.mix();
+  const midi = { ports: [] as string[], problem: '', last: '' };
+  let midiStarted = false;
+
+  const mixerChanged = () => { mix = mixer.mix(); audio.setMix(mix); };
+  const saveMapping = () => { try { localStorage.setItem(MAPPING_KEY, JSON.stringify(mapping.bindings)); } catch { /* assignments last until the window closes */ } };
+  const setTarget = (id: string, value: number | 'press') => {
+    if (value === 'press') mixer.press(id);
+    else if (isMixerControl(id)) mixer.set(id, value);
+    else {
+      const p = FLUID_PARAMS.find((x) => id === `param:${x.id}`);
+      if (p) settings.params[p.id] = p.step === 1 ? Math.round(p.min + value * (p.max - p.min)) : p.min + value * (p.max - p.min);
+    }
+  };
+  const startMidi = async () => {
+    if (midiStarted) return;
+    midiStarted = true;
+    midi.problem = '';
+    try {
+      await listenMidi((e) => {
+        const m = parseMidi(e.data);
+        if (!m) return;
+        midi.last = `${m.kind === 'note' ? 'Note' : m.kind.toUpperCase()} ${m.number}, kanał MIDI ${m.channel}, wartość ${m.value}`;
+        if (learner) return learner.receive(e);
+        const changes = mapping.receive(e.data);
+        for (const [id, v] of changes) setTarget(id, v);
+        if (changes.length) mixerChanged();
+      }, (ports) => { midi.ports = ports; });
+    } catch (e) {
+      midiStarted = false;
+      midi.problem = explain(e, 'MIDI');
+    }
+  };
+
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* settings last until the window closes */ } };
 
   const apply = (next: Settings) => {
@@ -48,12 +96,13 @@ export function startOutput(): void {
     settings = next;
     save();
     if (next.cameraId !== old.cameraId) void camera.select(next.cameraId).then(listDevices);
-    if (next.audioId !== old.audioId) void audio.select(next.audioId).then(listDevices);
+    if (next.audioId !== old.audioId) void audio.select(next.audioId).then(listDevices).then(mixerChanged);
     audio.setMonitor(next.monitor);
     // A turned or re-cropped picture is a new room for the motion detector.
     if (['mirror', 'rotate', 'brightness', 'contrast', 'crop'].some((k) =>
       JSON.stringify(next[k as keyof Settings]) !== JSON.stringify(old[k as keyof Settings]))) pipeline?.vision.sourceChanged();
     quality.fixed = next.quality < 0 ? null : next.quality;
+    if (next.midi) void startMidi();
   };
 
   const key = (k: string) => {
@@ -85,7 +134,21 @@ export function startOutput(): void {
     const m = e.data;
     if (m.type === 'settings') apply(sanitize(m.settings));
     else if (m.type === 'key') key(m.key);
-    else if (m.type === 'retry') {
+    else if (m.type === 'virtual' || m.type === 'press') {
+      // First touch without a controller: one open channel, like a deck that is playing.
+      if (!CHANNELS.some((ch) => mixer.known.has(`ch${ch}-fader`))) for (const ch of CHANNELS) mixer.set(`ch${ch}-fader`, ch === 1 ? 1 : 0);
+      if (m.type === 'press') mixer.press(m.id);
+      else mixer.set(m.id, m.value);
+      mixerChanged();
+    } else if (m.type === 'learn') learner = m.target && isTarget(m.target) ? new Learner(m.target) : null;
+    else if (m.type === 'bind') {
+      const { [m.target]: _, ...rest } = mapping.bindings;
+      mapping.bindings = sanitizeBindings(m.binding ? { ...rest, [m.target]: m.binding } : rest);
+      saveMapping();
+    } else if (m.type === 'bindings') {
+      mapping.bindings = sanitizeBindings(m.bindings);
+      saveMapping();
+    } else if (m.type === 'retry') {
       if (!camera.state.ok) void camera.select(settings.cameraId).then(listDevices);
       if (!audio.state.ok) void audio.select(settings.audioId).then(listDevices);
     }
@@ -116,6 +179,7 @@ export function startOutput(): void {
     if (dt < 1) quality.frame(dt * 1000);
     features = analysis.update(audio.state.ok && audio.tap ? audio.tap.bands() : QUIET, Math.min(dt, 0.1));
     if (features.hit) hits++;
+    look.update(mix, Math.min(dt, 0.05));
     if (lost) return;
     if (!pipeline) { if (now > retryAt) build(); return; }
 
@@ -133,7 +197,7 @@ export function startOutput(): void {
     } else if (now - lastVideoAt > 500) pipeline.vision.still();
     try {
       pipeline.setQuality(quality.level);
-      pipeline.frame({ settings, audio: features, video: v, newVideoFrame, black, clean }, dt);
+      pipeline.frame({ settings, audio: features, mix, look: look.value, video: v, newVideoFrame, black, clean }, dt);
     } catch (e) {
       problem = e instanceof Error ? e.message : String(e);
       pipeline.dispose();
@@ -156,9 +220,23 @@ export function startOutput(): void {
     dark = sum / (px.length / 4) < 28;
   }, 2000);
 
+  let savedParams = JSON.stringify(settings.params);
+  setInterval(() => { // knobs may move a parameter hundreds of times per second
+    const now = JSON.stringify(settings.params);
+    if (now !== savedParams) { savedParams = now; save(); }
+  }, 1000);
+
   setInterval(() => {
+    const learned = learner?.result(performance.now());
+    if (learner && learned) {
+      mapping.bindings = { ...mapping.bindings, [learner.target]: learned };
+      midi.last = `Przypisano: ${describe(learned)}`;
+      learner = null;
+      saveMapping();
+    }
     const state: OutputState = {
       type: 'state', settings, cameras, microphones, features, hits, black, clean, problem,
+      mixer: { values: mixer.values, known: [...mixer.known], mix }, midi, bindings: mapping.bindings, learning: learner?.target ?? null,
       camera: { ...camera.state, dark }, audio: audio.state,
       fps: Math.round(1000 / quality.avgMs), quality: quality.level,
       latencyMs: audio.tap ? Math.round(audio.tap.latencyMs() + quality.avgMs) : null,
@@ -181,6 +259,8 @@ export function startOutput(): void {
   void (async () => {
     await camera.select(settings.cameraId);
     await audio.select(settings.audioId);
+    mixerChanged();
     await listDevices();
+    if (settings.midi) await startMidi();
   })();
 }

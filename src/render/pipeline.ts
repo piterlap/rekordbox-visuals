@@ -1,5 +1,7 @@
 import type { Features } from '../analysis/features';
 import { Vision } from '../analysis/motion';
+import type { LookState } from '../control/look';
+import type { Mix } from '../control/mixer';
 import type { Settings } from '../control/params';
 import type { Effect } from '../effects/effect';
 import { Fluid } from '../effects/fluid';
@@ -8,12 +10,13 @@ import { COPY, Gpu, type Target } from './gl';
 import { FlashLimiter } from './limiter';
 
 const SIZES: [number, number][] = [[1920, 1080], [1600, 900], [1280, 720]];
-const ALL_LAYERS = [1, 1, 1] as const; // switched by stems in iteration 2
 const MAX_DT = 1 / 20;
 
 export interface PipelineInput {
   settings: Settings;
   audio: Features;
+  mix: Mix;
+  look: LookState;
   video: HTMLVideoElement;
   newVideoFrame: number; // seconds since the previous camera frame, 0 = no new frame
   black: boolean;
@@ -64,14 +67,14 @@ export class Pipeline {
     if (input.newVideoFrame > 0) this.vision.update(input.video, input.settings, input.newVideoFrame);
     const frame = {
       time: this.time, camera: this.vision.camera, motion: this.vision.motion, center: this.vision.center,
-      audio: input.audio, params: input.settings.params, layers: ALL_LAYERS,
+      audio: input.audio, params: input.settings.params, mix: input.mix, look: input.look,
     };
     this.effect.update(frame, dt);
     if (input.black) return this.limiter.black();
     if (input.clean) this.gpu.draw(COPY, this.picture, { uTex: this.vision.camera });
     else {
       this.effect.render(frame, this.scene);
-      this.finish.render(this.scene, this.picture, this.time);
+      this.finish.render(this.scene, this.picture, this.time, input.look);
     }
     this.limiter.show(this.picture, dt);
   }

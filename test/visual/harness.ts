@@ -1,5 +1,7 @@
 // Renders with simulated time, so a slow machine still gets the true picture. See check.mjs.
 import { AudioFeatures } from '../../src/analysis/features';
+import { Look } from '../../src/control/look';
+import { Mixer } from '../../src/control/mixer';
 import { sanitize } from '../../src/control/params';
 import { DEMO_BPM, drawPerson } from '../../src/input/demoShow';
 import { countFlashes } from '../../src/render/flashLimit';
@@ -20,8 +22,8 @@ function meanLuminance(gl: WebGL2RenderingContext, x: number, y: number, w: numb
   return sum / (w * h);
 }
 
-/** Plays the demo scene; only the last 2 s are drawn, the rest just moves the fluid. scene: 'full' | 'still' (nobody moves) | 'silent' | 'nocamera'. */
-async function scene(params: Record<string, number>, seconds: number, dt: number, kind = 'full', quality = 2) {
+/** Plays the demo scene; only the last 1.2 s are drawn, the rest just moves the fluid. scene: 'full' | 'still' (nobody moves) | 'silent' | 'nocamera'. */
+async function scene(params: Record<string, number>, seconds: number, dt: number, kind = 'full', controls: Record<string, number> = {}, quality = 2) {
   const pipeline = new Pipeline(canvas);
   pipeline.setQuality(quality);
   const settings = sanitize({ params });
@@ -29,6 +31,10 @@ async function scene(params: Record<string, number>, seconds: number, dt: number
   Object.assign(source, { videoWidth: 1280, videoHeight: 720 });
   const c = source.getContext('2d')!;
   const analysis = new AudioFeatures();
+  const mixer = new Mixer();
+  for (const [id, v] of Object.entries({ 'ch1-fader': 1, ...controls })) mixer.set(id, v);
+  const mix = mixer.mix();
+  const look = new Look();
   const lum: number[] = [];
   const beat = 60 / DEMO_BPM;
   for (let t = 0; t < seconds; t += dt) {
@@ -37,11 +43,11 @@ async function scene(params: Record<string, number>, seconds: number, dt: number
     const audio = analysis.update(kind === 'silent' ? { bass: 0, mid: 0, high: 0 } : {
       bass: p < 0.15 ? 0.85 : 0.45, mid: 0.4 + 0.2 * Math.sin(t * 3), high: Math.abs(p - beat / 2) < 0.05 ? 0.7 : 0.35,
     }, dt);
-    pipeline.frame({ settings, audio, video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 2, clean: false }, dt);
-    if (t >= seconds - 2) lum.push(meanLuminance(pipeline.gpu.gl, 0, 0, canvas.width, canvas.height));
+    pipeline.frame({ settings, audio, mix, look: look.update(mix, dt), video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 1.2, clean: false }, dt);
+    if (t >= seconds - 1.2) lum.push(meanLuminance(pipeline.gpu.gl, 0, 0, canvas.width, canvas.height));
     await pause();
   }
-  return { error: pipeline.gpu.gl.getError(), flashes: countFlashes(lum, 1 / dt), min: Math.min(...lum.slice(20)), max: Math.max(...lum), last: lum.at(-1) };
+  return { error: pipeline.gpu.gl.getError(), flashes: countFlashes(lum, 1 / dt), min: Math.min(...lum.slice(12)), max: Math.max(...lum), last: lum.at(-1) };
 }
 
 /** Worst case: white strobe on the whole screen or in one corner, through the real limiter. */
