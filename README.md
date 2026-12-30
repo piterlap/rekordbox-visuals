@@ -1,17 +1,30 @@
 # Wizualizacje na żywo do setu DJ
 
-Teraz gotowa jest **iteracja 0**: strona, która sprawdza kamerę, dźwięk i kontroler DDJ-FLX10. Nie ma tu jeszcze żadnych efektów. Pełny plan: `PROMPT_wizualizacje_DJ.md`.
+Są tu dwie strony. Każda to jeden plik, bez instalacji i bez internetu:
 
-## Uruchomienie
+| Plik | Do czego |
+|---|---|
+| `wizualizacje.html` | **iteracja 1**: pierwszy efekt, Płyn. Działa bez FLX10 |
+| `test-sprzetu.html` | **iteracja 0**: sprawdza kamerę, dźwięk i kontroler DDJ-FLX10 |
 
-Strona to jeden plik, `test-sprzetu.html`. Nic się nie instaluje i nie potrzeba internetu.
+Pełny plan: `PROMPT_wizualizacje_DJ.md`.
 
-1. Zapisz plik na Macu.
-2. Kliknij go prawym przyciskiem, wybierz „Otwórz w programie”, potem **Google Chrome**. Safari nie obsługuje MIDI.
-3. Gdy Chrome zapyta o kamerę, mikrofon i MIDI, kliknij „Zezwól”.
-4. Przejdź zakładki od 1 do 5. Na końcu kliknij „Zapisz raport”.
+## Uruchomienie Płynu
 
-**Zatrzymanie:** zamknij kartę. Wyniki kreatora zostają, więc możesz wrócić później.
+1. Kliknij plik `wizualizacje.html` prawym przyciskiem i wybierz „Otwórz w programie”, potem **Google Chrome**.
+2. Kliknij „Otwórz okno obrazu”. W nowym oknie zezwól na kamerę i mikrofon.
+3. Żeby zobaczyć obraz bez kamery i muzyki, kliknij w panelu „Demo bez sprzętu”.
+4. Przeciągnij okno obrazu na TV, kliknij je i naciśnij `F`.
+
+Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
+
+**Zatrzymanie:** zamknij okno obrazu. Zamknięcie samego panelu niczego nie zatrzymuje. Ustawienia zapisują się same.
+
+| Klawisz | Działanie |
+|---|---|
+| `F` | pełny ekran (tylko w oknie obrazu) |
+| `B` | czarny ekran i powrót |
+| Spacja | czysty obraz z kamery i powrót |
 
 ## Najczęstsze problemy
 
@@ -19,13 +32,21 @@ Strona to jeden plik, `test-sprzetu.html`. Nic się nie instaluje i nie potrzeba
 |---|---|
 | Chrome nie widzi kamery lub dźwięku | Ustawienia systemowe → Prywatność i ochrona → Kamera i Mikrofon → włącz Google Chrome, potem uruchom Chrome ponownie |
 | Nie ma iPhone’a na liście | To samo konto Apple na obu urządzeniach, Wi-Fi i Bluetooth włączone, iPhone zablokowany i blisko Maca |
-| Kontroler milczy | Postępuj według listy, którą pokaże strona |
-| Kreator wykrył złą kontrolkę | „Wstecz”, potem powtórz ruch |
+| Chrome pyta o kamerę przy każdym otwarciu | Tak działa strona otwarta z pliku. Zezwól ponownie |
+| Obraz staje, gdy zasłonię okno | Chrome usypia zasłonięte okna. Okno obrazu musi być widoczne, najlepiej na TV |
+| Trzaski w rekordboxie | Ustawienia zaawansowane → Jakość obrazu → lekka |
+| Kamera widzi TV za mną | Ustawienia zaawansowane → „Pomiń obraz z lewej / z prawej…” |
+| Kontroler milczy (test sprzętu) | Postępuj według listy, którą pokaże strona |
 
-## Prywatność
+## Opóźnienie dźwięk → obraz
 
-Obraz i dźwięk nie są nagrywane ani wysyłane. Raport zawiera numery MIDI, poziomy głośności, nazwy urządzeń i Twoje odpowiedzi.
+Panel pokazuje tylko część, którą da się zmierzyć. Całość sprawdzisz drugim telefonem: nagraj TV w zwolnionym tempie razem z klaśnięciem przy mikrofonie i policz klatki od klaśnięcia do fali na ekranie.
+
+## Bezpieczeństwo i prywatność
+
+- Ostatni krok obrazu pilnuje, żeby duże powierzchnie nie błyskały częściej niż 3 razy na sekundę. Nie da się go wyłączyć.
+- Obraz i dźwięk nie są nagrywane ani wysyłane.
 
 ## Dla programisty
 
-`npm install`, potem `npm run dev` (localhost), `npm test`, `npm run build` (jeden plik `dist/index.html`). Tryb bez sprzętu: dopisz `?demo` do adresu. Numery MIDI w trybie demo są zmyślone.
+`npm install`, potem `npm run dev` (panel pod `/`, wyjście pod `/?output`, test sprzętu pod `/test-sprzetu.html`), `npm test`, `npm run build`. Wyjście ma adres `?output` zamiast `/output`, bo całość musi działać też jako jeden plik z dysku. Tryb demo: `/?output&demo`. Kontrola obrazu i limitu błysków w Chromium: `node test/visual/check.mjs <folder na zrzuty>`.

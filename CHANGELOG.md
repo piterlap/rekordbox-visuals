@@ -1,5 +1,19 @@
 # Dziennik zmian
 
+## Iteracja 1: pierwszy efekt, Płyn (2026-12-30)
+
+Zrobiona przed testem FLX10 na prośbę Piotrka, bo nie potrzebuje kontrolera.
+
+- Efekt Płyn: ręce mieszają ciecz, bas wypycha ją na zewnątrz i wysyła falę, góra dodaje iskry i drobne wiry.
+- Trzy warstwy obrazu (rytm, człowiek, przestrzeń), na razie stale włączone. Przełączą je stemy w iteracji 2.
+- Osobne okno na TV i panel z 6 suwakami, 5 palet.
+- Tryb demo: rysowana postać i sztuczny beat.
+- Limit błysków, automatyczna jakość, ponowne łączenie kamery i dźwięku.
+
+### Czeka na test na MacBooku
+
+Płynność i temperatura laptopa, trzaski w rekordboxie, prawdziwa kamera i światło, dźwięk z mikrofonu, TV przez HDMI.
+
 ## Iteracja 0: test sprzętu (2026-12-30)
 
 - Strona diagnostyczna: kamera, dźwięk, kreator MIDI, pytania i raport `midi-flx10.json`.

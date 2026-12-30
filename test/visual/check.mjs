@@ -1,0 +1,29 @@
+// Usage: node test/visual/check.mjs <out dir> [job...]. Needs Playwright with Chromium.
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const [out = '.', ...only] = process.argv.slice(2);
+const jobs = {
+  sunset: ['scene', {}, 9, 1 / 20], lagoon: ['scene', { palette: 1 }, 9, 1 / 20],
+  neon: ['scene', { palette: 2, visible: 0.7 }, 9, 1 / 20],
+  still: ['scene', {}, 9, 1 / 20, 'still'], silent: ['scene', {}, 9, 1 / 20, 'silent'], nocamera: ['scene', {}, 9, 1 / 20, 'nocamera'],
+  strobe3: ['strobe', 3, 'full'], strobe5: ['strobe', 5, 'full'], strobe12: ['strobe', 12, 'full'],
+  corner: ['strobe', 8, 'corner'], red: ['strobe', 5, 'red'],
+};
+const server = await createServer({ configFile: false, root: new URL('../..', import.meta.url).pathname, logLevel: 'error', server: { port: 0 } });
+await server.listen();
+const browser = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
+let bad = 0;
+await Promise.all(Object.entries(jobs).filter(([n]) => !only.length || only.includes(n)).map(async ([name, [fn, ...args]]) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.on('pageerror', (e) => { bad++; console.log(name, 'ERROR', e.message); });
+  await page.goto(`http://localhost:${server.httpServer.address().port}/test/visual/index.html`);
+  await page.waitForFunction('window.ready');
+  const r = await page.evaluate(([f, a]) => window[f](...a), [fn, args]);
+  console.log(name, JSON.stringify(r));
+  if (r.flashes > 3 || r.error) { bad++; console.log(name, 'FAILED'); }
+  if (fn === 'scene') await page.screenshot({ path: `${out}/${name}.png` });
+}));
+await browser.close();
+await server.close();
+process.exit(bad ? 1 : 0);

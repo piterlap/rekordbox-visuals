@@ -1,0 +1,21 @@
+.panel { display: grid; gap: 16px; padding-top: 16px; }
+.panel section { margin: 0; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.status b { display: block; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.status .on { color: var(--ok); }
+.status .off { color: var(--bad); }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 18px; }
+.slider input { grid-column: 1 / -1; padding: 0; height: 32px; width: 100%; accent-color: var(--accent); }
+.slider small { color: var(--dim); font-size: 15px; }
+.slider output { font-size: 20px; font-weight: 600; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; }
+label.field { display: grid; gap: 6px; margin-bottom: 14px; }
+label.check { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+label.check input { width: 22px; height: 22px; accent-color: var(--accent); }
+summary { cursor: pointer; font-size: 20px; }
+details[open] summary { margin-bottom: 16px; }
+kbd { background: #000; border: 1px solid var(--line); border-radius: 5px; padding: 1px 8px; font: inherit; }
+button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+.cols > * { min-width: 0; }
+.field select { width: 100%; }
+.more { background: var(--card); border-radius: 12px; padding: 20px; }
