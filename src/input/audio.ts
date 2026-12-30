@@ -17,6 +17,8 @@ export interface AudioTap {
   latencyMs(): number;
   /** RMS in dBFS for every channel, measured on the newest 2048 samples. */
   levels(): number[];
+  /** Voice band only (150-4000 Hz): newest 2048 samples and their level. Reused buffer. */
+  voice(): { samples: Float32Array; db: number };
   bands(): Bands;
   stop(): void;
 }
@@ -58,6 +60,15 @@ export async function tapStream(stream: MediaStream): Promise<AudioTap> {
   });
   const mix = make();
   source.connect(mix);
+  const lowCut = ctx.createBiquadFilter();
+  lowCut.type = 'highpass';
+  lowCut.frequency.value = 150;
+  const highCut = ctx.createBiquadFilter();
+  highCut.type = 'lowpass';
+  highCut.frequency.value = 4000;
+  const voice = make();
+  source.connect(lowCut).connect(highCut).connect(voice);
+  const voiceTime = new Float32Array(2048);
   const time = new Float32Array(2048);
   const freq = new Float32Array(mix.frequencyBinCount);
   return {
@@ -75,6 +86,7 @@ export async function tapStream(stream: MediaStream): Promise<AudioTap> {
       return (device + ctx.baseLatency + 1024 / ctx.sampleRate) * 1000;
     },
     levels: () => perChannel.map((a) => { a.getFloatTimeDomainData(time); return rmsDb(time); }),
+    voice: () => { voice.getFloatTimeDomainData(voiceTime); return { samples: voiceTime, db: rmsDb(voiceTime) }; },
     bands: () => { mix.getFloatFrequencyData(freq); return bandLevels(freq, ctx.sampleRate); },
     stop: () => { track.stop(); void ctx.close(); },
   };

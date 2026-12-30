@@ -54,8 +54,9 @@ export class Gpu {
     return p;
   }
 
-  /** Runs one fragment shader over the whole target. null = the canvas. */
-  draw(frag: string, target: Target | null, uniforms: Record<string, Uniform>): void {
+  /** Runs one fragment shader over the whole target. null = the canvas.
+   *  over: add to the existing picture, which is first multiplied by the shader's alpha. */
+  draw(frag: string, target: Target | null, uniforms: Record<string, Uniform>, over = false): void {
     const { gl } = this;
     const { prog, locs } = this.program(frag);
     gl.useProgram(prog);
@@ -79,7 +80,9 @@ export class Gpu {
         gl.uniform1i(loc, unit++);
       }
     }
+    if (over) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (over) gl.disable(gl.BLEND);
   }
 
   target(width: number, height: number, kind: 'half' | 'byte' = 'half', mip = false): Target {
@@ -100,6 +103,13 @@ export class Gpu {
     const t = { tex, fbo, width, height };
     this.targets.add(t);
     return t;
+  }
+
+  /** A small table of numbers, one row per line, smooth between columns. */
+  data(target: Target, values: Float32Array): void {
+    const { gl } = this;
+    gl.bindTexture(gl.TEXTURE_2D, target.tex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, target.width, target.height, gl.RGBA, gl.FLOAT, values);
   }
 
   pingPong(width: number, height: number): PingPong {

@@ -80,3 +80,10 @@ test('report turns toggle buttons into state and the rest into presses', () => {
   expect(b['deck1-vocal']!.button).toBe('state');
   expect(b['deck1-drums']!.button).toBe('press');
 });
+
+test('microphone switch from the report', () => {
+  const pos = (number: number) => ({ status: 'ok', duplicateOf: null, message: { port: 'p', kind: 'note', channel: 7, number, bits: 7, min: 0, max: 127, last: 127, count: 1 } });
+  const b = bindingsFromReport({ demo: false, controls: { 'mic-on': pos(1), 'mic-talkover': pos(2), 'mic-off': pos(3), 'mic-level': pos(4) } });
+  expect(Object.keys(b).sort()).toEqual(['mic@0', 'mic@1', 'mic@2']);
+  expect(new Mapping(b).receive([0x96, 3, 127])).toEqual([['mic', 0]]);
+});

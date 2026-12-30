@@ -199,3 +199,37 @@ export function demoBeat(): DemoBeat {
     stop: () => { clearInterval(timer); void ctx.close(); },
   };
 }
+
+/** Synthetic speech: whisper, normal voice, shout, pause. Never played aloud. */
+export function demoVoice(): { stream: MediaStream; stop(): void } {
+  const ctx = new AudioContext();
+  void ctx.resume();
+  const dest = ctx.createMediaStreamDestination();
+  const throat = ctx.createOscillator();
+  throat.type = 'sawtooth';
+  throat.frequency.value = 130;
+  const loud = ctx.createGain();
+  loud.gain.value = 0;
+  const formants = [600, 1100, 2500].map((hz) => {
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = hz;
+    f.Q.value = 5;
+    throat.connect(f).connect(loud);
+    return f.frequency;
+  });
+  loud.connect(dest);
+  throat.start();
+  const started = ctx.currentTime;
+  const timer = setInterval(() => {
+    const t = (ctx.currentTime - started) % 12;
+    const peak = t < 3 ? 0.045 : t < 7 ? 0.25 : t < 9.5 ? 2.2 : 0;
+    const syllable = Math.floor(t * 4.5);
+    const inside = (t * 4.5) % 1 < 0.7;
+    loud.gain.setTargetAtTime(inside ? peak : 0, ctx.currentTime, 0.02);
+    throat.frequency.setTargetAtTime((t < 7 ? 125 : 210) + 25 * Math.sin(syllable * 2.3), ctx.currentTime, 0.04);
+    formants[0]!.setTargetAtTime(500 + 300 * Math.abs(Math.sin(syllable * 1.7)), ctx.currentTime, 0.03);
+    formants[1]!.setTargetAtTime(1000 + 800 * Math.abs(Math.sin(syllable * 2.9)), ctx.currentTime, 0.03);
+  }, 30);
+  return { stream: dest.stream, stop: () => { clearInterval(timer); void ctx.close(); } };
+}

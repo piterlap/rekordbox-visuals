@@ -3,7 +3,7 @@ import type { Mix } from '../control/mixer';
 import { explain } from '../ui/dom';
 import { openAudio, tapStream, type AudioTap } from './audio';
 import { openCamera } from './camera';
-import { demoBeat, demoPerson, type DemoBeat } from './demoShow';
+import { demoBeat, demoPerson, demoVoice, type DemoBeat } from './demoShow';
 
 const RETRY_MS = 3000;
 
@@ -117,5 +117,27 @@ export class AudioSource extends Source {
   setMonitor(on: boolean): void {
     this.monitor = on;
     this.beat?.setMonitor(on);
+  }
+}
+
+/** A microphone on its own input. When the voice comes with the music, this stays off. */
+export class MicSource extends Source {
+  tap: AudioTap | null = null;
+  private stopDemo: (() => void) | null = null;
+
+  constructor() { super('Mikrofon', 'audioinput', /$^/); }
+
+  protected async open(id: string): Promise<MediaStreamTrack> {
+    if (id === 'demo') {
+      const voice = demoVoice();
+      this.stopDemo = voice.stop;
+      this.tap = await tapStream(voice.stream);
+    } else this.tap = await openAudio(id);
+    return this.tap.track;
+  }
+  protected close(): void {
+    this.tap?.stop();
+    this.stopDemo?.();
+    this.tap = this.stopDemo = null;
   }
 }

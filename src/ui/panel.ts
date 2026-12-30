@@ -83,18 +83,35 @@ export function startPanel(): void {
   const cleanBtn = btn('Czysta kamera (Spacja)', () => send({ type: 'key', key: ' ' }));
   const demoBtn = btn('Demo bez sprzętu', () => {
     const on = settings.cameraId === 'demo' && settings.audioId === 'demo';
-    change((s) => { s.cameraId = s.audioId = on ? '' : 'demo'; });
+    change((s) => { s.cameraId = s.audioId = s.mic.source = on ? '' : 'demo'; });
   });
 
+  const micBtn = btn('Mikrofon (M)', () => send({ type: 'key', key: 'm' }));
+  const micLevel = el('div', { className: 'fill' });
+  const micNote = el('p', { className: 'dim', ariaLive: 'polite' });
+  const micSlider = (id: 'sensitivity' | 'height' | 'thickness' | 'glow' | 'position' | 'dim', label: string, min: number, max: number) =>
+    extra(id, label, min, max, () => settings.mic[id], (s, v) => { s.mic[id] = v; });
+  const micSection = el('section', {}, el('h2', { textContent: 'Mikrofon: czerwona fala' }),
+    el('div', { className: 'cols' },
+      choice('Skąd brać głos', () => [{ id: '', label: 'Z muzyki (mikrofon w FLX10)' }, ...(state?.microphones ?? []), { id: 'demo', label: 'Demo: sztuczny głos' }, { id: 'off', label: 'Bez fali głosu' }],
+        () => settings.mic.source, (s, v) => { s.mic.source = v; }),
+      choice('Kształt', () => [{ id: 'line', label: 'Linia' }, { id: 'mirror', label: 'Lustrzana fala' }, { id: 'circle', label: 'Okrąg wokół mnie' }],
+        () => settings.mic.variant, (s, v) => { s.mic.variant = v as Settings['mic']['variant']; }),
+      check('Pokazuj od razu, gdy mówię (tylko osobne wejście)', () => settings.mic.auto, (s, v) => { s.mic.auto = v; })),
+    el('div', { className: 'bar' }, 'Głos', el('div', { className: 'track' }, micLevel)), micNote,
+    el('details', {}, el('summary', { textContent: 'Wygląd fali' }), el('div', { className: 'cols' },
+      micSlider('sensitivity', 'Czułość', 0.2, 3), micSlider('height', 'Wysokość', 0.2, 1.5), micSlider('thickness', 'Grubość', 0.3, 3),
+      micSlider('glow', 'Poświata', 0, 2), micSlider('position', 'Pozycja od góry', 0.2, 0.8), micSlider('dim', 'Przygaszenie tła', 0, 1))));
   const mixer = mixerPanel(send, (on) => { change((s) => { s.midi = on; }); });
 
   const live = el('div', { className: 'panel', hidden: true },
     el('section', {}, el('div', { className: 'status' }, ...Object.values(tiles).map((t) => t.node)), problems, retry,
-      el('div', { className: 'row' }, blackBtn, cleanBtn, demoBtn)),
+      el('div', { className: 'row' }, blackBtn, cleanBtn, micBtn, demoBtn)),
     el('section', {}, el('h2', { textContent: 'Płyn' }), el('div', { className: 'cols' },
       ...FLUID_PARAMS.map((p) => slider(p, () => settings.params[p.id]!, (s, v) => { s.params[p.id] = v; }))),
       btn('Przywróć ustawienia Płynu', () => { change((s) => { s.params = { ...DEFAULTS.params }; }); refresh(); })),
     mixer.node,
+    micSection,
     el('section', {}, el('h2', { textContent: 'Kamera i dźwięk' }), el('div', { className: 'cols' },
       choice('Kamera', () => [{ id: '', label: 'Automatycznie (najpierw iPhone lub GoPro)' }, ...(state?.cameras ?? []), { id: 'demo', label: 'Demo: rysowana postać' }, { id: 'off', label: 'Bez kamery' }],
         () => settings.cameraId, (s, v) => { s.cameraId = v; }),
@@ -117,7 +134,7 @@ export function startPanel(): void {
 
   document.body.replaceChildren(
     el('header', {}, el('h1', { textContent: 'Wizualizacje DJ' }), el('span', { className: 'dim' },
-      'W oknie obrazu: ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera')),
+      'W oknie obrazu: ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon')),
     el('div', { className: 'panel' }, intro), live);
 
   const refresh = () => refreshers.forEach((r) => r());
@@ -139,10 +156,15 @@ export function startPanel(): void {
     tiles.effect.set(s.black ? 'Czarny ekran' : s.clean ? 'Czysta kamera' : 'Płyn');
     tiles.fps.set(`${s.fps} kl./s, ${QUALITY_NAMES[s.quality]}`, s.fps >= 28 ? 'on' : 'off');
     blackBtn.ariaPressed = String(s.black);
+    micBtn.ariaPressed = String(s.mic.on);
+    micLevel.style.transform = `scaleX(${s.mic.level * s.mic.open})`;
+    const from = s.settings.mic.source;
+    micNote.textContent = from === '' ? 'Głos jest tu zmieszany z muzyką, więc muzyka też trochę porusza falą. Najmniej przy TALKOVER. Sam głos da dopiero osobne wejście.'
+      : from === 'off' ? '' : s.mic.ok ? `Słucham: ${s.mic.label}. ${s.mic.on || s.settings.mic.auto ? '' : 'Naciśnij M, żeby włączyć falę.'}` : '';
     cleanBtn.ariaPressed = String(s.clean);
     demoBtn.ariaPressed = String(settings.cameraId === 'demo' && settings.audioId === 'demo');
-    retry.hidden = !(s.camera.problem || s.audio.problem);
-    const lines = [s.camera.problem, s.audio.problem, s.problem,
+    retry.hidden = !(s.camera.problem || s.audio.problem || s.mic.problem);
+    const lines = [s.camera.problem, s.audio.problem, s.mic.problem, s.problem,
       s.camera.dark ? 'Obraz z kamery jest za ciemny. Doświetl siebie lub podnieś jasność kamery.' : '',
       s.fullscreen ? '' : 'Okno obrazu nie jest na pełnym ekranie. Kliknij je i naciśnij F.'].filter(Boolean);
     const latency = s.latencyMs === null ? '' : `Opóźnienie dźwięk → obraz, część mierzalna: około ${s.latencyMs} ms.`;
@@ -155,7 +177,8 @@ export function startPanel(): void {
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k === 'b' || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
+    const typing = e.target instanceof HTMLElement && e.target.matches('select');
+    if (k === 'b' || (k === 'm' && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
       e.preventDefault();
       send({ type: 'key', key: k });
     }

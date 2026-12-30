@@ -1,5 +1,16 @@
 # Dziennik zmian
 
+## Iteracja 2c: czerwona fala głosu (2026-12-30)
+
+- Kształt prawdziwej fali głosu na dowolnym obrazie. Szept to cienka linia, krzyk to fala na około 40% wysokości ekranu.
+- Trzy kształty: linia, lustrzana fala, okrąg wokół sylwetki. Tło przygasa do 40%.
+- Głos z osobnego wejścia albo z muzyki, z odjęciem poziomu sprzed włączenia mikrofonu.
+- Włączanie klawiszem `M`, w panelu, przełącznikiem FLX10 lub padem.
+
+### Czeka na test
+
+Prawdziwy głos i to, czy mikrofon z FLX10 słychać w kanale, który dostaje Chrome.
+
 ## Iteracje 2a i 2b: ręce i stemy sterują obrazem (2026-12-30)
 
 - 2a: EQ, filtr, fadery i crossfader zmieniają obraz. Kanał, którego nie słychać, niczego nie zmienia.

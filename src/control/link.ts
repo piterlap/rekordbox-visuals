@@ -12,6 +12,7 @@ export interface OutputState {
   settings: Settings;
   camera: SourceState & { dark: boolean };
   audio: SourceState;
+  mic: SourceState & { on: boolean; open: number; level: number };
   cameras: DeviceOption[];
   microphones: DeviceOption[];
   features: Features;

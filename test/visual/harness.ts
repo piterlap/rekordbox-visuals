@@ -1,5 +1,6 @@
 // Renders with simulated time, so a slow machine still gets the true picture. See check.mjs.
 import { AudioFeatures } from '../../src/analysis/features';
+import { Voice } from '../../src/analysis/voice';
 import { Look } from '../../src/control/look';
 import { Mixer } from '../../src/control/mixer';
 import { sanitize } from '../../src/control/params';
@@ -23,10 +24,10 @@ function meanLuminance(gl: WebGL2RenderingContext, x: number, y: number, w: numb
 }
 
 /** Plays the demo scene; only the last 1.2 s are drawn, the rest just moves the fluid. scene: 'full' | 'still' (nobody moves) | 'silent' | 'nocamera'. */
-async function scene(params: Record<string, number>, seconds: number, dt: number, kind = 'full', controls: Record<string, number> = {}, quality = 2) {
+async function scene(params: Record<string, number>, seconds: number, dt: number, kind = 'full', voice: { db: number; variant?: string } | null = null, controls: Record<string, number> = {}, quality = 2) {
   const pipeline = new Pipeline(canvas);
   pipeline.setQuality(quality);
-  const settings = sanitize({ params });
+  const settings = sanitize({ params, mic: { variant: voice?.variant } });
   const source = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
   Object.assign(source, { videoWidth: 1280, videoHeight: 720 });
   const c = source.getContext('2d')!;
@@ -35,6 +36,8 @@ async function scene(params: Record<string, number>, seconds: number, dt: number
   for (const [id, v] of Object.entries({ 'ch1-fader': 1, ...controls })) mixer.set(id, v);
   const mix = mixer.mix();
   const look = new Look();
+  const speech = new Voice();
+  const samples = new Float32Array(2048);
   const lum: number[] = [];
   const beat = 60 / DEMO_BPM;
   for (let t = 0; t < seconds; t += dt) {
@@ -43,7 +46,14 @@ async function scene(params: Record<string, number>, seconds: number, dt: number
     const audio = analysis.update(kind === 'silent' ? { bass: 0, mid: 0, high: 0 } : {
       bass: p < 0.15 ? 0.85 : 0.45, mid: 0.4 + 0.2 * Math.sin(t * 3), high: Math.abs(p - beat / 2) < 0.05 ? 0.7 : 0.35,
     }, dt);
-    pipeline.frame({ settings, audio, mix, look: look.update(mix, dt), video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 1.2, clean: false }, dt);
+    // Speech-like tone that keeps changing pitch and vowel.
+    const pitch = 150 + 30 * Math.sin(t * 5);
+    for (let i = 0; i < 2048; i++) {
+      const q = (t + i / 48000) * Math.PI * 2 * pitch;
+      samples[i] = Math.sin(q) * 0.5 + Math.sin(q * 4 + 1) * 0.4 * Math.sin(t * 3) + Math.sin(q * 7) * 0.3;
+    }
+    speech.update({ db: voice?.db ?? -100, on: voice !== null, mixed: false, sensitivity: 1 }, dt);
+    pipeline.frame({ voice: { open: speech.open, level: speech.level, samples }, settings, audio, mix, look: look.update(mix, dt), video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 1.2, clean: false }, dt);
     if (t >= seconds - 1.2) lum.push(meanLuminance(pipeline.gpu.gl, 0, 0, canvas.width, canvas.height));
     await pause();
   }

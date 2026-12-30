@@ -1,4 +1,5 @@
 import { AudioFeatures } from '../analysis/features';
+import { Voice } from '../analysis/voice';
 import { channel, type Command, type DeviceOption, type OutputState } from '../control/link';
 import { Learner } from '../control/learn';
 import { Look } from '../control/look';
@@ -6,7 +7,7 @@ import { describe, isTarget, Mapping, sanitizeBindings } from '../control/mappin
 import { CHANNELS, isMixerControl, Mixer } from '../control/mixer';
 import { FLUID_PARAMS, sanitize, type Settings } from '../control/params';
 import { listenMidi, parseMidi } from '../input/midi';
-import { AudioSource, CameraSource } from '../input/sources';
+import { AudioSource, CameraSource, MicSource } from '../input/sources';
 import { Pipeline } from '../render/pipeline';
 import { Quality } from '../render/quality';
 import { el, explain } from './dom';
@@ -34,9 +35,14 @@ export function startOutput(): void {
 
   let settings = loadSettings();
   const url = new URLSearchParams(location.search);
-  if (url.has('demo')) settings = { ...settings, cameraId: 'demo', audioId: 'demo' };
+  if (url.has('demo')) settings = { ...settings, cameraId: 'demo', audioId: 'demo', mic: { ...settings.mic, source: 'demo' } };
   const camera = new CameraSource();
   const audio = new AudioSource();
+  const mic = new MicSource();
+  const voice = new Voice();
+  let micOn = false;
+  /** '' means the voice is inside the music signal, so no second input is opened. */
+  const micDevice = (s: Settings) => s.mic.source || 'off';
   const analysis = new AudioFeatures();
   const quality = new Quality();
   const link = channel();
@@ -62,7 +68,9 @@ export function startOutput(): void {
   const mixerChanged = () => { mix = mixer.mix(); audio.setMix(mix); };
   const saveMapping = () => { try { localStorage.setItem(MAPPING_KEY, JSON.stringify(mapping.bindings)); } catch { /* assignments last until the window closes */ } };
   const setTarget = (id: string, value: number | 'press') => {
-    if (value === 'press') mixer.press(id);
+    if (id === 'mic') micOn = value !== 0;
+    else if (id === 'mic-toggle') micOn = !micOn;
+    else if (value === 'press') mixer.press(id);
     else if (isMixerControl(id)) mixer.set(id, value);
     else {
       const p = FLUID_PARAMS.find((x) => id === `param:${x.id}`);
@@ -97,6 +105,7 @@ export function startOutput(): void {
     save();
     if (next.cameraId !== old.cameraId) void camera.select(next.cameraId).then(listDevices);
     if (next.audioId !== old.audioId) void audio.select(next.audioId).then(listDevices).then(mixerChanged);
+    if (micDevice(next) !== micDevice(old)) void mic.select(micDevice(next)).then(listDevices);
     audio.setMonitor(next.monitor);
     // A turned or re-cropped picture is a new room for the motion detector.
     if (['mirror', 'rotate', 'brightness', 'contrast', 'crop'].some((k) =>
@@ -108,6 +117,7 @@ export function startOutput(): void {
   const key = (k: string) => {
     if (k === 'b') black = !black;
     else if (k === ' ') clean = !clean;
+    else if (k === 'm') micOn = !micOn;
     else if (k === 'f') {
       if (document.fullscreenElement) void document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => { problem = 'Pełny ekran włącz w oknie obrazu: kliknij je i naciśnij F.'; });
@@ -116,9 +126,10 @@ export function startOutput(): void {
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     audio.tap?.resume();
-    if (['b', ' ', 'f'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
+    mic.tap?.resume();
+    if (['b', ' ', 'm', 'f'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
   });
-  addEventListener('pointerdown', () => audio.tap?.resume());
+  addEventListener('pointerdown', () => { audio.tap?.resume(); mic.tap?.resume(); });
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) problem = ''; });
 
   const listDevices = async () => {
@@ -150,6 +161,7 @@ export function startOutput(): void {
       saveMapping();
     } else if (m.type === 'retry') {
       if (!camera.state.ok) void camera.select(settings.cameraId).then(listDevices);
+      if (!mic.state.ok) void mic.select(micDevice(settings)).then(listDevices);
       if (!audio.state.ok) void audio.select(settings.audioId).then(listDevices);
     }
   };
@@ -180,6 +192,12 @@ export function startOutput(): void {
     features = analysis.update(audio.state.ok && audio.tap ? audio.tap.bands() : QUIET, Math.min(dt, 0.1));
     if (features.hit) hits++;
     look.update(mix, Math.min(dt, 0.05));
+    const mixed = settings.mic.source === '';
+    const heard = (mixed ? audio.state.ok && audio.tap : mic.state.ok && mic.tap) || null;
+    const said = settings.mic.source !== 'off' && heard ? heard.voice() : null;
+    voice.update({
+      db: said?.db ?? -100, on: micOn || (settings.mic.auto && !mixed), mixed, sensitivity: settings.mic.sensitivity,
+    }, Math.min(dt, 0.1));
     if (lost) return;
     if (!pipeline) { if (now > retryAt) build(); return; }
 
@@ -197,7 +215,7 @@ export function startOutput(): void {
     } else if (now - lastVideoAt > 500) pipeline.vision.still();
     try {
       pipeline.setQuality(quality.level);
-      pipeline.frame({ settings, audio: features, mix, look: look.value, video: v, newVideoFrame, black, clean }, dt);
+      pipeline.frame({ settings, audio: features, mix, look: look.value, voice: { open: voice.open, level: voice.level, samples: said?.samples ?? null }, video: v, newVideoFrame, black, clean }, dt);
     } catch (e) {
       problem = e instanceof Error ? e.message : String(e);
       pipeline.dispose();
@@ -212,6 +230,7 @@ export function startOutput(): void {
   setInterval(() => {
     void camera.watch();
     void audio.watch();
+    void mic.watch();
     if (!camera.state.ok || camera.video.readyState < 2) { dark = false; return; }
     probeCtx.drawImage(camera.video, 0, 0, 32, 18);
     const px = probeCtx.getImageData(0, 0, 32, 18).data;
@@ -238,6 +257,7 @@ export function startOutput(): void {
       type: 'state', settings, cameras, microphones, features, hits, black, clean, problem,
       mixer: { values: mixer.values, known: [...mixer.known], mix }, midi, bindings: mapping.bindings, learning: learner?.target ?? null,
       camera: { ...camera.state, dark }, audio: audio.state,
+      mic: { ...mic.state, on: micOn, open: voice.open, level: voice.level },
       fps: Math.round(1000 / quality.avgMs), quality: quality.level,
       latencyMs: audio.tap ? Math.round(audio.tap.latencyMs() + quality.avgMs) : null,
       fullscreen: document.fullscreenElement !== null,
@@ -260,6 +280,7 @@ export function startOutput(): void {
     await camera.select(settings.cameraId);
     await audio.select(settings.audioId);
     mixerChanged();
+    await mic.select(micDevice(settings));
     await listDevices();
     if (settings.midi) await startMidi();
   })();

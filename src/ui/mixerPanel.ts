@@ -9,6 +9,8 @@ const ASSIGN = [['0', 'A'], ['0.5', 'THRU'], ['1', 'B']] as const;
 function nameOf(target: string): string {
   const param = FLUID_PARAMS.find((p) => target === `param:${p.id}`);
   if (param) return `suwak „${param.label}”`;
+  if (target === 'mic-toggle') return 'pad włączający mikrofon';
+  if (target.startsWith('mic@')) return `mikrofon ${['OFF', 'ON', 'TALKOVER'][Number(target[4])]}`;
   if (target === 'stems-reset') return 'przycisk „Wszystkie stemy”';
   if (target === 'crossfader') return 'crossfader';
   const [id = '', position] = target.split('@');
@@ -139,7 +141,8 @@ export function mixerPanel(send: (c: Command) => void, connect: (on: boolean) =>
     assignBtn.ariaPressed = String(on);
     if (!on) { selected = null; send({ type: 'learn', target: null }); }
   });
-  const params = el('div', { className: 'params' }, ...FLUID_PARAMS.map((p) => el('div', {}, p.label, bindButton(`param:${p.id}`))));
+  const params = el('div', { className: 'params' }, ...FLUID_PARAMS.map((p) => el('div', {}, p.label, bindButton(`param:${p.id}`))),
+    ...([['mic@1', 'Mikrofon ON'], ['mic@2', 'TALKOVER'], ['mic@0', 'Mikrofon OFF'], ['mic-toggle', 'Pad: mikrofon']] as const).map(([id, name]) => el('div', {}, name, bindButton(id))));
 
   const node = el('section', { className: 'mixer' },
     el('h2', { textContent: 'Mikser i stemy' }),

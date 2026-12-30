@@ -8,6 +8,7 @@ import { Fluid } from '../effects/fluid';
 import { Finish } from './finish';
 import { COPY, Gpu, type Target } from './gl';
 import { FlashLimiter } from './limiter';
+import { VoiceWave, type VoiceShape } from './voiceWave';
 
 const SIZES: [number, number][] = [[1920, 1080], [1600, 900], [1280, 720]];
 const MAX_DT = 1 / 20;
@@ -17,6 +18,7 @@ export interface PipelineInput {
   audio: Features;
   mix: Mix;
   look: LookState;
+  voice: VoiceShape;
   video: HTMLVideoElement;
   newVideoFrame: number; // seconds since the previous camera frame, 0 = no new frame
   black: boolean;
@@ -29,6 +31,7 @@ export class Pipeline {
   readonly vision: Vision;
   private effect: Effect;
   private finish: Finish;
+  private voiceWave: VoiceWave;
   private limiter: FlashLimiter;
   private scene: Target;
   private picture: Target;
@@ -44,6 +47,7 @@ export class Pipeline {
     this.effect = new Fluid();
     this.effect.init(this.gpu, { width: canvas.width, height: canvas.height });
     this.finish = new Finish(this.gpu);
+    this.voiceWave = new VoiceWave(this.gpu);
     this.scene = this.gpu.target(...SIZES[0]!);
     this.picture = this.gpu.target(...SIZES[0]!, 'byte');
     this.limiter = new FlashLimiter(this.gpu, ...SIZES[0]!);
@@ -76,6 +80,7 @@ export class Pipeline {
       this.effect.render(frame, this.scene);
       this.finish.render(this.scene, this.picture, this.time, input.look);
     }
+    this.voiceWave.draw(this.picture, input.voice, input.settings.mic, this.vision.center, dt);
     this.limiter.show(this.picture, dt);
   }
 

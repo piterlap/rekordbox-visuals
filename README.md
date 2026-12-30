@@ -4,7 +4,7 @@ Są tu dwie strony. Każda to jeden plik, bez instalacji i bez internetu:
 
 | Plik | Do czego |
 |---|---|
-| `wizualizacje.html` | **iteracje 1, 2a i 2b**: efekt Płyn sterowany gałkami i stemami. Działa też bez FLX10 |
+| `wizualizacje.html` | **iteracje 1 i 2**: efekt Płyn sterowany gałkami, stemami i głosem. Działa też bez FLX10 |
 | `test-sprzetu.html` | **iteracja 0**: sprawdza kamerę, dźwięk i kontroler DDJ-FLX10 |
 
 Pełny plan: `PROMPT_wizualizacje_DJ.md`.
@@ -24,6 +24,7 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 |---|---|
 | `F` | pełny ekran (tylko w oknie obrazu) |
 | `B` | czarny ekran i powrót |
+| `M` | czerwona fala mikrofonu: włącz i wyłącz |
 | Spacja | czysty obraz z kamery i powrót |
 
 ## Mikser i stemy
@@ -36,6 +37,16 @@ Z FLX10:
 2. Kliknij „Wczytaj raport z testu” i wybierz `midi-flx10.json`. Bez raportu kliknij „Przypisz gałki”, potem kontrolkę w panelu, i rusz ją na FLX10.
 3. Porusz raz każdą gałką i faderem. Dopóki tego nie zrobisz, przy nazwie widać „?”.
 4. Gdy stan stemów w panelu nie zgadza się z rekordboxem, kliknij literę D, V lub I albo „Włącz wszystkie stemy”.
+
+## Mikrofon
+
+Fala pojawia się tylko wtedy, gdy mikrofon jest włączony (`M`, przycisk w panelu lub przełącznik FLX10) i słychać głos.
+
+| Skąd brać głos | Kiedy |
+|---|---|
+| Z muzyki | mikrofon wpięty do FLX10; muzyka też trochę porusza falą, najmniej przy TALKOVER |
+| Osobne wejście | najlepiej: sygnał mikrofonu rozdzielony do małego interfejsu USB |
+| Mikrofon Maca | tylko do testów w domu, bo zbiera też głośniki |
 
 ## Najczęstsze problemy
 

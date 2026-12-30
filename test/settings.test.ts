@@ -19,3 +19,8 @@ test('crop always leaves some picture', () => {
   const c = sanitize({ crop: { left: 0.9, right: 0.9, top: 0, bottom: 0 } }).crop;
   expect(1 - c.left - c.right).toBeGreaterThanOrEqual(0.1);
 });
+test('settings saved before the microphone existed still load', () => {
+  const { mic: _, ...old } = DEFAULTS;
+  expect(sanitize(old)).toEqual(DEFAULTS);
+  expect(sanitize({ mic: { variant: 'square', height: 50 } }).mic).toEqual({ ...DEFAULTS.mic, height: 1.5 });
+});
