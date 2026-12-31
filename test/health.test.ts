@@ -3,7 +3,7 @@ import { Health } from '../src/control/health';
 
 test('one point per ten seconds, keeping the worst moment', () => {
   const h = new Health();
-  for (let t = 0; t <= 20; t += 0.1) h.add(t, t > 4 && t < 5 ? 12 : 60, 80);
+  for (let t = 0; t <= 20.5; t += 0.1) h.add(t, t > 4 && t < 5 ? 12 : 60, 80);
   expect(h.points.length).toBe(2);
   expect(h.points[0]!.fps).toBe(12);
   expect(h.points[1]!.fps).toBe(60);

@@ -11,6 +11,7 @@ import { Sections } from '../analysis/sections';
 import { BeatFx } from '../control/beatfx';
 import type { LogEntry } from '../control/link';
 import { allPresets, applyPreset, nextPreset } from '../control/presets';
+import { Cutout } from '../input/cutout';
 import { SceneTimer } from '../control/scenes';
 import { AudioSource, CameraSource, MicSource } from '../input/sources';
 import { Pipeline } from '../render/pipeline';
@@ -76,6 +77,7 @@ export function startOutput(host?: HTMLElement): void {
   const look = new Look();
   const mapping = loadMapping();
   const timer = new SceneTimer();
+  const cutout = new Cutout();
   const sections = new Sections();
   const beatFx = new BeatFx();
   const log: LogEntry[] = [];
@@ -147,6 +149,7 @@ export function startOutput(host?: HTMLElement): void {
     if (next.audioId !== old.audioId) void audio.select(next.audioId).then(listDevices).then(mixerChanged);
     if (micDevice(next) !== micDevice(old)) void mic.select(micDevice(next)).then(listDevices);
     audio.setMonitor(next.monitor);
+    cutout.set(next.cutout);
     // A turned or re-cropped picture is a new room for the motion detector.
     if (['mirror', 'rotate', 'brightness', 'contrast', 'crop'].some((k) =>
       JSON.stringify(next[k as keyof Settings]) !== JSON.stringify(old[k as keyof Settings]))) pipeline?.vision.sourceChanged();
@@ -272,7 +275,11 @@ export function startOutput(host?: HTMLElement): void {
       newVideoFrame = Math.min(0.2, Math.max(0.008, (now - lastVideoAt) / 1000));
       lastVideoAt = now;
     } else if (now - lastVideoAt > 500) pipeline.vision.still();
+    if (newVideoFrame) cutout.offer(v, now);
     try {
+      const mask = cutout.take();
+      if (mask) pipeline.vision.setPerson(mask);
+      else if (!cutout.state.ready) pipeline.vision.setPerson(null);
       pipeline.setQuality(quality.level);
       pipeline.frame({ settings, audio: features, mix, look: look.value, fx, voice: { open: voice.open, level: voice.level, samples: said?.samples ?? null }, video: v, newVideoFrame, black, clean, edit: editor.state }, dt);
     } catch (e) {
@@ -318,7 +325,7 @@ export function startOutput(host?: HTMLElement): void {
       mixer: { values: mixer.values, known: [...mixer.known], mix }, midi, bindings: mapping.bindings, learning: learner?.target ?? null,
       camera: { ...camera.state, dark }, audio: audio.state,
       mic: { ...mic.state, on: micOn, open: voice.open, level: voice.level },
-      fps: Math.round(1000 / quality.avgMs), memoryMb: ((performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1e6, quality: quality.level,
+      cutout: cutout.state, fps: Math.round(1000 / quality.avgMs), memoryMb: ((performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1e6, quality: quality.level,
       latencyMs: audio.tap ? Math.round(audio.tap.latencyMs() + quality.avgMs) : null,
       editing: editor.state.mode,
       fullscreen: host !== undefined || document.fullscreenElement !== null,
@@ -335,6 +342,7 @@ export function startOutput(host?: HTMLElement): void {
   build();
   quality.fixed = settings.quality < 0 ? null : settings.quality;
   audio.setMonitor(settings.monitor);
+  cutout.set(settings.cutout);
   requestAnimationFrame(frame);
   // One permission question at a time.
   void (async () => {

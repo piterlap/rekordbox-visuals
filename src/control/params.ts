@@ -100,6 +100,7 @@ export interface Settings {
   params: Record<string, number>;
   cameraId: string; // device id, '' = system default, 'demo', 'off'
   audioId: string;
+  cutout: boolean; // hide the room behind the DJ
   mirror: boolean;
   rotate: number;
   brightness: number;
@@ -119,7 +120,7 @@ export const DEFAULTS: Settings = {
   effect: 'fluid', preset: '', auto: 0,
   mic: { source: '', auto: false, variant: 'line', sensitivity: 1, height: 1, thickness: 1, glow: 1, position: 0.6, dim: 0.6 },
   params: Object.fromEntries(ALL_PARAMS.map((p) => [p.id, p.default])),
-  cameraId: '', audioId: '', mirror: true, rotate: 0, brightness: 1, contrast: 1,
+  cameraId: '', audioId: '', cutout: false, mirror: true, rotate: 0, brightness: 1, contrast: 1,
   crop: { left: 0, right: 0, top: 0, bottom: 0 }, faces: null, corners: SQUARE, mask: '', projector: false, quality: -1, monitor: false, midi: false,
 };
 
@@ -149,6 +150,7 @@ export function sanitize(input: unknown): Settings {
     params: Object.fromEntries(ALL_PARAMS.map((p) => [p.id, num(params[p.id], p.min, p.max, p.default)])),
     cameraId: text(s.cameraId, DEFAULTS.cameraId),
     audioId: text(s.audioId, DEFAULTS.audioId),
+    cutout: flag(s.cutout, false),
     mirror: flag(s.mirror, DEFAULTS.mirror),
     rotate: [0, 90, 180, 270].includes(s.rotate as number) ? (s.rotate as number) : 0,
     brightness: num(s.brightness, 0.3, 3, 1),

@@ -153,7 +153,7 @@ export class Pipeline {
     if (!from) this.warm(frame);
     if (input.black) return this.limiter.black();
     const fxOn = this.beatFx.active(fx);
-    if (input.clean) this.gpu.draw(COPY, this.picture, { uTex: this.vision.camera });
+    if (input.clean) this.gpu.draw(COPY, this.picture, { uTex: this.vision.raw });
     else {
       this.scenes(frame, now, old, k, this.scene);
       let scene = this.scene;

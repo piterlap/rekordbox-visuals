@@ -171,6 +171,7 @@ export function startPanel(host?: HTMLElement): void {
         () => settings.cameraId, (s, v) => { s.cameraId = v; }),
       choice('Dźwięk', () => [{ id: '', label: 'Automatycznie (najpierw FLX10)' }, ...(state?.microphones ?? []), { id: 'demo', label: 'Demo: sztuczny beat' }, { id: 'off', label: 'Bez dźwięku' }],
         () => settings.audioId, (s, v) => { s.audioId = v; }),
+      check('Wytnij mnie z tła (chowa pokój i ludzi za mną)', () => settings.cutout, (s, v) => { s.cutout = v; }),
       check('Lustrzane odbicie', () => settings.mirror, (s, v) => { s.mirror = v; }),
       check('Odtwarzaj beat demo na głośnikach', () => settings.monitor, (s, v) => { s.monitor = v; })),
       ...bars.map((b) => b.row)),
@@ -224,10 +225,11 @@ export function startPanel(host?: HTMLElement): void {
     cleanBtn.ariaPressed = String(s.clean);
     demoBtn.ariaPressed = String(settings.cameraId === 'demo' && settings.audioId === 'demo');
     retry.hidden = !(s.camera.problem || s.audio.problem || s.mic.problem);
-    const lines = [s.camera.problem, s.audio.problem, s.mic.problem, s.problem,
+    const lines = [s.camera.problem, s.audio.problem, s.mic.problem, s.cutout.problem, s.problem,
       s.camera.dark ? 'Obraz z kamery jest za ciemny. Doświetl siebie lub podnieś jasność kamery.' : '',
       s.fullscreen ? '' : 'Okno obrazu nie jest na pełnym ekranie. Kliknij je i naciśnij F.'].filter(Boolean);
-    const latency = s.latencyMs === null ? '' : `Opóźnienie dźwięk → obraz, część mierzalna: około ${s.latencyMs} ms.`;
+    const cut = s.cutout.on && !s.cutout.problem ? (s.cutout.ready ? `Wycięcie z tła: ${Math.round(s.cutout.ms)} ms na jedną maskę. ` : 'Wczytuję wycięcie z tła (około 10 MB, tylko raz)… ') : '';
+    const latency = cut + (s.latencyMs === null ? '' : `Opóźnienie dźwięk → obraz, część mierzalna: około ${s.latencyMs} ms.`);
     const sign = [...lines, latency].join('\n');
     if (sign !== shownProblems) {
       shownProblems = sign;

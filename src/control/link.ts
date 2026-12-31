@@ -1,5 +1,6 @@
 import type { Section } from '../analysis/sections';
 import type { FxState } from './beatfx';
+import type { CutoutState } from '../input/cutout';
 import type { Features } from '../analysis/features';
 import type { Binding } from './mapping';
 import type { Mix } from './mixer';
@@ -25,6 +26,7 @@ export interface OutputState {
   microphones: DeviceOption[];
   features: Features;
   hits: number;
+  cutout: CutoutState;
   fps: number;
   memoryMb: number; // 0 when the browser does not tell
   quality: number;

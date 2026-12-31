@@ -4,12 +4,14 @@ Są tu dwie strony. Każda to jeden plik, bez instalacji i bez internetu:
 
 | Plik | Do czego |
 |---|---|
-| `wizualizacje.html` | **iteracje 1 i 2**: efekt Płyn sterowany gałkami, stemami i głosem. Działa też bez FLX10 |
+| `wizualizacje.html` | wizualizacje i panel sterowania. Działa też bez FLX10 |
 | `test-sprzetu.html` | **iteracja 0**: sprawdza kamerę, dźwięk i kontroler DDJ-FLX10 |
 
 Pełny plan: `PROMPT_wizualizacje_DJ.md`.
 
-## Uruchomienie Płynu
+## Uruchomienie
+
+Najprościej otworzyć w Chrome adres https://piterlap.github.io/rekordbox-visuals/. Chrome zapamięta tam zgody na kamerę i dźwięk, a wycięcie z tła działa tylko tam. Plik na dysku przydaje się bez internetu:
 
 1. Kliknij plik `wizualizacje.html` prawym przyciskiem i wybierz „Otwórz w programie”, potem **Google Chrome**.
 2. Kliknij „Otwórz okno obrazu”. W nowym oknie zezwól na kamerę i mikrofon.
@@ -26,6 +28,9 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 | `B` | czarny ekran i powrót |
 | `M` | czerwona fala mikrofonu: włącz i wyłącz |
 | Spacja | czysty obraz z kamery i powrót |
+| `T` | nabij tempo w rytm (co najmniej 3 razy) |
+| `D` | drop teraz |
+| ← → | poprzedni i następny preset |
 
 ## Efekty
 
@@ -38,6 +43,21 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 | 5 | Bóstwa | psychodeliczne twarze i żywe liście, najlepsze na drzewa |
 
 Każdy efekt ma własne suwaki w panelu, w części „Efekt”. Tam też włączysz automatyczną zmianę co 16, 32 lub 64 takty.
+
+## Presety
+
+Preset to efekt z ustawieniami suwaków. Osiem jest gotowych. Ustaw obraz po swojemu, wpisz nazwę i kliknij „Zapisz obecny wygląd”. „Zapisz do pliku” robi kopię, którą wczytasz na innym komputerze.
+
+## Tempo, Beat FX i drop
+
+- Tempo liczy się samo ze stopy. Gdy się myli, nabij je klawiszem `T` albo użyj „× 2” i „÷ 2”. „Słuchaj sam” wraca do automatu.
+- Beat FX w panelu ustaw przed setem tak samo jak na kontrolerze (efekt, liczba beatów, CH SELECT). Kontroler mówi tylko „mniej” albo „więcej”, więc program liczy naciśnięcia.
+- Break, build-up i drop program rozpoznaje ze słuchu. `D` wymusza drop.
+- Po teście otwórz „Dziennik zdarzeń” i kliknij „Kopiuj dziennik”.
+
+## Przed setem
+
+Otwórz w panelu „Lista przed setem”. Część punktów sprawdza się sama. „Płynność i pamięć przez cały set” pokazuje, czy obraz nie zwalnia w ciągu wieczoru.
 
 ## Projektor i drzewa
 

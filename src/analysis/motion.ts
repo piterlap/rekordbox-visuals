@@ -1,14 +1,15 @@
 import type { Settings } from '../control/params';
+import type { Mask } from '../input/cutout';
 import type { Gpu, PingPong, Target } from '../render/gl';
 
 const W = 160;
 const H = 90;
 
 const PREPARE = `
-uniform sampler2D uVideo;
+uniform sampler2D uVideo, uPerson;
 uniform vec2 uSource;
 uniform vec4 uCrop; // left, right, top, bottom
-uniform float uAngle, uMirror, uBrightness, uContrast;
+uniform float uAngle, uMirror, uBrightness, uContrast, uCutout;
 void main() {
   vec2 p = uv - 0.5;
   if (uMirror > 0.5) p.x = -p.x;
@@ -23,8 +24,21 @@ void main() {
   col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0) * uBrightness;
   vec2 lo = smoothstep(uCrop.xw - 0.02, uCrop.xw + 0.02, uv + step(uCrop.xw, vec2(0.0)));
   vec2 hi = smoothstep(uCrop.yz - 0.02, uCrop.yz + 0.02, 1.0 - uv + step(uCrop.yz, vec2(0.0)));
-  o = vec4(min(col, 1.0) * lo.x * lo.y * hi.x * hi.y, 1.0);
+  o = vec4(min(col, 1.0) * lo.x * lo.y * hi.x * hi.y, mix(1.0, texture(uPerson, p + 0.5).r, uCutout));
 }`;
+
+// Confidence of the person model -> a steady, soft edge.
+const PERSON = `
+uniform sampler2D uNew, uOld;
+void main() {
+  vec2 px = 1.3 / vec2(textureSize(uNew, 0));
+  float m = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) m += texture(uNew, vec2(uv.x, 1.0 - uv.y) + vec2(x, y) * px).r / 9.0;
+  m = smoothstep(0.55, 0.98, m); // a little inside the edge, so no wall shows around the hair
+  float old = texture(uOld, uv).r;
+  o = vec4(mix(old, m, m > old ? 0.75 : 0.5));
+}`;
+const CUT = `uniform sampler2D uTex; void main() { vec4 c = texture(uTex, uv); o = vec4(c.rgb * c.a, 1.0); }`;
 
 const LUMA = `
 uniform sampler2D uTex;
@@ -64,8 +78,8 @@ void main() {
 }`;
 
 const COMBINE = `
-uniform sampler2D uFlow, uOld, uNow, uBefore, uBackground;
-uniform float uDt;
+uniform sampler2D uFlow, uOld, uNow, uBefore, uBackground, uCamera;
+uniform float uDt, uCutout;
 void main() {
   vec4 old = texture(uOld, uv);
   vec4 now = texture(uNow, uv);
@@ -77,7 +91,10 @@ void main() {
   float moving = smoothstep(0.025, 0.09, change) * smoothstep(0.03, 0.25, speed);
   vec3 diff = abs(now.rgb - texture(uBackground, uv).rgb);
   float present = max(smoothstep(0.07, 0.22, max(diff.r, max(diff.g, diff.b))), moving);
-  float rate = present > old.w ? 0.12 : 0.9;
+  float person = texture(uCamera, uv).a; // people behind the DJ do not count
+  moving *= mix(1.0, smoothstep(0.1, 0.5, person), uCutout);
+  present = mix(present, person, uCutout);
+  float rate = uCutout > 0.5 ? 0.05 : present > old.w ? 0.12 : 0.9;
   o = vec4(mix(old.xy, flow * moving, 0.55),
            mix(old.z, moving, moving > old.z ? 0.7 : 0.25),
            mix(old.w, present, 1.0 - exp(-uDt / rate)));
@@ -113,7 +130,13 @@ void main() {
 
 /** Camera picture -> movement direction, movement strength and a rough mask of the DJ. */
 export class Vision {
-  readonly camera: Target;
+  /** The prepared picture; without the room when the cut-out is on. */
+  get camera(): Target { return this.cut ? this.alone : this.raw; }
+  readonly raw: Target;
+  private alone: Target;
+  private person: PingPong;
+  private mask: WebGLTexture;
+  private cut = false;
   private video: WebGLTexture;
   private now: Target;
   private before: Target;
@@ -127,7 +150,9 @@ export class Vision {
 
   constructor(private gpu: Gpu) {
     const { gl } = gpu;
-    this.camera = gpu.target(960, 540, 'byte');
+    this.raw = gpu.target(960, 540, 'byte');
+    this.alone = gpu.target(960, 540, 'byte');
+    this.person = gpu.pingPong(256, 144);
     this.now = gpu.target(W, H, 'half', true);
     this.before = gpu.target(W, H, 'half', true);
     this.coarse = gpu.target(W / 4, 23);
@@ -136,16 +161,34 @@ export class Vision {
     this.background = gpu.pingPong(W, H);
     this.weight = gpu.target(64, 64, 'half', true);
     this.centerPos = gpu.pingPong(1, 1);
-    this.video = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.video);
-    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
-    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
+    const plain = () => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+      for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
+      return t;
+    };
+    this.video = plain();
+    this.mask = plain();
   }
 
   get motion(): Target { return this.result.read; }
   get center(): Target { return this.centerPos.read; }
 
   sourceChanged(): void { this.fresh = 0; }
+
+  /** A new mask of the person, or null to show the whole room again. */
+  setPerson(mask: Mask | null): void {
+    if (!mask) { this.cut = false; return; }
+    const { gl } = this.gpu;
+    gl.bindTexture(gl.TEXTURE_2D, this.mask);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, mask.width, mask.height, 0, gl.RED, gl.UNSIGNED_BYTE, mask.data);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    this.gpu.draw(PERSON, this.person.write, { uNew: this.mask, uOld: this.person.read });
+    this.person.swap();
+    this.cut = true;
+  }
 
   /** Call once per new camera frame. dt = time between camera frames. */
   update(video: HTMLVideoElement, s: Settings, dt: number): void {
@@ -155,15 +198,16 @@ export class Vision {
     gl.bindTexture(gl.TEXTURE_2D, this.video);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, video);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gpu.draw(PREPARE, this.camera, {
-      uVideo: this.video, uSource: [video.videoWidth, video.videoHeight],
+    gpu.draw(PREPARE, this.raw, {
+      uVideo: this.video, uPerson: this.person.read, uCutout: this.cut ? 1 : 0, uSource: [video.videoWidth, video.videoHeight],
       uCrop: [s.crop.left, s.crop.right, s.crop.top, s.crop.bottom],
       uAngle: (s.rotate * Math.PI) / 180, uMirror: s.mirror ? 1 : 0,
       uBrightness: s.brightness, uContrast: s.contrast,
     });
 
+    if (this.cut) gpu.draw(CUT, this.alone, { uTex: this.raw });
     [this.now, this.before] = [this.before, this.now];
-    gpu.draw(LUMA, this.now, { uTex: this.camera });
+    gpu.draw(LUMA, this.now, { uTex: this.raw });
     gpu.mipmap(this.now);
     if (this.fresh++ === 0) {
       gpu.draw(BACKGROUND, this.background.write, { uOld: this.background.read, uNow: this.now, uMotion: this.result.read, uDt: dt, uReset: 1 });
@@ -172,7 +216,7 @@ export class Vision {
     }
     gpu.draw(FLOW, this.coarse, { uNow: this.now, uBefore: this.before, uGuess: this.fine, uSize: [W / 4, H / 4], uLod: 2, uHasGuess: 0 });
     gpu.draw(FLOW, this.fine, { uNow: this.now, uBefore: this.before, uGuess: this.coarse, uSize: [W, H], uLod: 0, uHasGuess: 1 });
-    gpu.draw(COMBINE, this.result.write, { uFlow: this.fine, uOld: this.result.read, uNow: this.now, uBefore: this.before, uBackground: this.background.read, uDt: dt });
+    gpu.draw(COMBINE, this.result.write, { uFlow: this.fine, uOld: this.result.read, uNow: this.now, uBefore: this.before, uBackground: this.background.read, uCamera: this.raw, uCutout: this.cut ? 1 : 0, uDt: dt });
     this.result.swap();
     gpu.draw(BACKGROUND, this.background.write, { uOld: this.background.read, uNow: this.now, uMotion: this.result.read, uDt: dt, uReset: 0 });
     this.background.swap();
@@ -190,5 +234,5 @@ export class Vision {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  dispose(): void { this.gpu.gl.deleteTexture(this.video); }
+  dispose(): void { this.gpu.gl.deleteTexture(this.video); this.gpu.gl.deleteTexture(this.mask); }
 }

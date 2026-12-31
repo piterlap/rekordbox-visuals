@@ -1,5 +1,19 @@
 # Dziennik zmian
 
+## Iteracja 5: wycięcie z tła (2026-12-31)
+
+- „Wytnij mnie z tła” chowa pokój i ludzi za DJ-em. Działa z każdym efektem, a porusza obrazem wtedy tylko DJ. Domyślnie wyłączone.
+- Liczy się na komputerze lub telefonie, w osobnym wątku, najwyżej 15 razy na sekundę. Obraz z kamery nigdzie nie wychodzi: nowa wersja biblioteki MediaPipe wysyła statystyki do Google, więc użyta jest starsza (0.10.21), która tego nie robi. Strona dodatkowo blokuje połączenia z obcymi adresami.
+- Działa tylko z adresu internetowego, nie z pliku na dysku. Za pierwszym razem pobiera około 10 MB.
+
+### Sprawdzone
+
+Na zdjęciu człowieka: maska trafia w sylwetkę, jedna zajmuje około 7 ms na serwerze testowym. Przy wycinaniu strona łączyła się tylko z własnym adresem.
+
+### Czeka na test
+
+Prawdziwy ruch i światło, koszt na M3 i iPhonie, migotanie krawędzi.
+
 ## Iteracja 7: gotowe na imprezę (2026-12-31)
 
 - Lista przed setem: osiem punktów sprawdza się samo (kamera, bas, tempo, kontroler, pełny ekran, klatki, zasilacz), sześć odhacza się ręcznie.

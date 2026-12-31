@@ -29,6 +29,7 @@ export function startPhone(): void {
     choice('Zmieniaj automatycznie', (s) => s.auto > 0, (s) => { s.auto = s.auto ? 0 : 16; }),
     choice('Kamera przednia', (s) => s.cameraId === 'front', camera('front', true)),
     choice('Kamera tylna', (s) => s.cameraId === 'back', camera('back', false)),
+    choice('Wytnij mnie z tła', (s) => s.cutout, (s) => { s.cutout = !s.cutout; }),
     choice('Postać demo', (s) => s.cameraId === 'demo', camera('demo', true)),
     choice('Muzyka z mikrofonu', (s) => s.audioId === '', (s) => { s.audioId = ''; }),
     choice('Muzyka demo', (s) => s.audioId === 'demo', (s) => { s.audioId = 'demo'; }),

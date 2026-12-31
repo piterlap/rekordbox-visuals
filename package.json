@@ -7,9 +7,10 @@
     "dev": "vite --open",
     "build": "tsc --noEmit && vite build && vite build --mode hardware",
     "test": "vitest run",
-    "pages": "npm run build && mkdir -p docs && sed 's/<head>/<head><meta name=\"robots\" content=\"noindex\">/' dist/index.html > docs/index.html"
+    "pages": "npm run build && mkdir -p docs && sed 's/<head>/<head><meta name=\"robots\" content=\"noindex\">/' dist/index.html > docs/index.html && node cutout/copy.mjs dist docs"
   },
   "devDependencies": {
+    "@mediapipe/tasks-vision": "0.10.21",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",
