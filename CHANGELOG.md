@@ -1,5 +1,21 @@
 # Dziennik zmian
 
+## Iteracja 3: tempo, Beat FX, build-up i drop (2026-12-31)
+
+- Jedno wspólne tempo dla wszystkich efektów, liczone ze słuchu. Można je nabić (T), podwoić albo zmniejszyć o połowę.
+- Beat FX na obrazie: Reverb, Echo, Trans, Phaser i Flanger. Długości idą w beatach, tak jak na FLX10. Trans tnie obraz na paski zamiast gasić światło, więc nie błyska.
+- Beat FX może działać na wybrane stemy albo na falę głosu (CH SELECT: MIC).
+- Break, build-up i drop rozpoznawane ze słuchu. Własne wycięcie basu lub stemu nie liczy się jako break ani drop. Przycisk DROP (D) działa zawsze.
+- Dziennik zdarzeń w panelu, do skopiowania po teście.
+
+### Sprawdzone
+
+Na muzyce demo granej w czasie rzeczywistym (118, 124 i 132 BPM) tempo trafia z dokładnością do 0,3 BPM, a break, build-up i drop są wykrywane w dobrym miejscu (`node test/visual/audio.mjs`).
+
+### Czeka na test
+
+Prawdziwe utwory, przyciski Beat FX na FLX10 i to, czy wartość beatów zgadza się z ekranem rekordboxa.
+
 ## Bóstwa i projektor na drzewa (2026-12-31)
 
 - Bóstwa (pomysł Piotrka): od 1 do 5 psychodelicznych twarzy, które oddychają, mrugają i otwierają usta do muzyki, a w tle poruszają się świecące liście. Klawisz 5.

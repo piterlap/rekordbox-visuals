@@ -4,6 +4,7 @@ import { channel, type Command, type DeviceOption, type OutputState } from '../c
 import { AUTO_BARS, DEFAULTS, EFFECTS, type ParamDef, type Settings } from '../control/params';
 import { btn, el } from './dom';
 import { mixerPanel } from './mixerPanel';
+import { musicPanel } from './musicPanel';
 
 const QUALITY_NAMES = ['najlepsza', 'średnia', 'lekka'];
 
@@ -104,7 +105,8 @@ export function startPanel(host?: HTMLElement): void {
     el('details', {}, el('summary', { textContent: 'Wygląd fali' }), el('div', { className: 'cols' },
       micSlider('sensitivity', 'Czułość', 0.2, 3), micSlider('height', 'Wysokość', 0.2, 1.5), micSlider('thickness', 'Grubość', 0.3, 3),
       micSlider('glow', 'Poświata', 0, 2), micSlider('position', 'Pozycja od góry', 0.2, 0.8), micSlider('dim', 'Przygaszenie tła', 0, 1))));
-  const mixer = mixerPanel(send, (on) => { change((s) => { s.midi = on; }); });
+  const mixer = mixerPanel(send, (on) => { change((s) => { s.midi = on; }); }, host ?? document.body);
+  const music = musicPanel(send, mixer.bindButton);
 
   const effectBtns = EFFECTS.map((e, i) => {
     const b = btn(host ? e.name : `${e.name} (${i + 1})`, () => { change((s) => { s.effect = e.id; }); refresh(); });
@@ -146,6 +148,7 @@ export function startPanel(host?: HTMLElement): void {
         refreshers.push(() => { box.hidden = settings.effect !== e.id; });
         return box;
       })),
+    ...music.nodes,
     projector,
     mixer.node,
     micSection,
@@ -157,6 +160,7 @@ export function startPanel(host?: HTMLElement): void {
       check('Lustrzane odbicie', () => settings.mirror, (s, v) => { s.mirror = v; }),
       check('Odtwarzaj beat demo na głośnikach', () => settings.monitor, (s, v) => { s.monitor = v; })),
       ...bars.map((b) => b.row)),
+    music.log,
     el('details', { className: 'more' }, el('summary', { textContent: 'Ustawienia zaawansowane' }), el('div', { className: 'cols' },
       choice('Obrót kamery', () => [0, 90, 180, 270].map((r) => ({ id: String(r), label: `${r}°` })), () => String(settings.rotate), (s, v) => { s.rotate = Number(v); }),
       choice('Jakość obrazu', () => [{ id: '-1', label: 'Automatyczna' }, ...QUALITY_NAMES.map((n, i) => ({ id: String(i), label: n }))], () => String(settings.quality), (s, v) => { s.quality = Number(v); }),
@@ -171,7 +175,7 @@ export function startPanel(host?: HTMLElement): void {
 
   (host ?? document.body).replaceChildren(
     host ? '' : el('header', {}, el('h1', { textContent: 'Wizualizacje DJ' }), el('span', { className: 'dim' },
-      'W oknie obrazu: ', el('kbd', { textContent: '1' }), ' ', el('kbd', { textContent: '2' }), ' ', el('kbd', { textContent: '3' }), ' ', el('kbd', { textContent: '4' }), ' ', el('kbd', { textContent: '5' }), ' efekty, ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon')),
+      'W oknie obrazu: ', el('kbd', { textContent: '1' }), ' ', el('kbd', { textContent: '2' }), ' ', el('kbd', { textContent: '3' }), ' ', el('kbd', { textContent: '4' }), ' ', el('kbd', { textContent: '5' }), ' efekty, ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon, ', el('kbd', { textContent: 'T' }), ' nabij tempo, ', el('kbd', { textContent: 'D' }), ' drop')),
     host ? '' : el('div', { className: 'panel' }, intro), live);
 
   const refresh = () => refreshers.forEach((r) => r());
@@ -183,6 +187,7 @@ export function startPanel(host?: HTMLElement): void {
     live.hidden = false;
     intro.hidden = true;
     mixer.update(s);
+    music.update(s);
     for (const b of bars) b.fill.style.transform = `scaleX(${s.features[b.id]})`;
     // While a slider is being dragged, the panel is right and the echo from the output is old.
     if (performance.now() - touchedAt > 600) { settings = structuredClone(s.settings); refresh(); }
@@ -218,7 +223,7 @@ export function startPanel(host?: HTMLElement): void {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     const typing = e.target instanceof HTMLElement && e.target.matches('select');
-    if (k === 'b' || (/^[1-5]$/.test(k) && !typing) || (k === 'm' && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
+    if (k === 'b' || (/^[1-5]$/.test(k) && !typing) || (/^[mtd]$/.test(k) && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
       e.preventDefault();
       send({ type: 'key', key: k });
     }

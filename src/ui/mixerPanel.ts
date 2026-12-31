@@ -1,14 +1,24 @@
 import type { Command, OutputState } from '../control/link';
 import { bindingsFromReport, describe, isButton, type Binding } from '../control/mapping';
+import { FX, FX_TARGETS } from '../control/beatfx';
 import { CHANNELS, KNOBS, STEMS } from '../control/mixer';
 import { ALL_PARAMS } from '../control/params';
 import { btn, el } from './dom';
 
 const ASSIGN = [['0', 'A'], ['0.5', 'THRU'], ['1', 'B']] as const;
 
+const OTHER: Record<string, string> = {
+  tap: 'nabijanie tempa', drop: 'przycisk DROP', 'fx-on': 'BEAT FX ON/OFF', 'fx-depth': 'LEVEL/DEPTH', 'fx-beat-down': 'BEAT ◄', 'fx-beat-up': 'BEAT ►',
+  'fx-part-drums': 'FX PART SELECT: Drums', 'fx-part-vocal': 'FX PART SELECT: Vocal', 'fx-part-inst': 'FX PART SELECT: Inst',
+};
+
 function nameOf(target: string): string {
   const param = ALL_PARAMS.find((p) => target === `param:${p.id}`);
   if (param) return `suwak „${param.label}”`;
+  if (OTHER[target]) return OTHER[target]!;
+  if (target.startsWith('fx-select@')) return `Beat FX ${FX[Number(target.at(-1))]!.name}`;
+  if (target.startsWith('fx-target@')) return `CH SELECT: ${FX_TARGETS[Number(target.at(-1))]}`;
+  if (target.endsWith('-tempo')) return `suwak TEMPO na decku ${target[4]}`;
   if (target === 'mic-toggle') return 'pad włączający mikrofon';
   if (target.startsWith('mic@')) return `mikrofon ${['OFF', 'ON', 'TALKOVER'][Number(target[4])]}`;
   if (target === 'stems-reset') return 'przycisk „Wszystkie stemy”';
@@ -22,7 +32,7 @@ function nameOf(target: string): string {
 }
 
 /** Virtual mixer: shows the real controller, or replaces it when there is none. */
-export function mixerPanel(send: (c: Command) => void, connect: (on: boolean) => void) {
+export function mixerPanel(send: (c: Command) => void, connect: (on: boolean) => void, root: HTMLElement) {
   let state: OutputState | null = null;
   let selected: string | null = null;
   const touched = new Map<string, number>();
@@ -137,7 +147,7 @@ export function mixerPanel(send: (c: Command) => void, connect: (on: boolean) =>
   };
   const connectBtn = btn('Połącz kontroler', () => connect(true));
   const assignBtn = btn('Przypisz gałki', () => {
-    const on = node.classList.toggle('assigning');
+    const on = root.classList.toggle('assigning');
     assignBtn.ariaPressed = String(on);
     if (!on) { selected = null; send({ type: 'learn', target: null }); }
   });
@@ -182,5 +192,5 @@ export function mixerPanel(send: (c: Command) => void, connect: (on: boolean) =>
       if (b && document.activeElement !== l.input) l.input.value = String(b[l.key]);
     }
   };
-  return { node, update };
+  return { node, update, bindButton };
 }

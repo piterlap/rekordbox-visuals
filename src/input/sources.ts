@@ -97,6 +97,7 @@ export class AudioSource extends Source {
   tap: AudioTap | null = null;
   private beat: DemoBeat | null = null;
   private monitor = false;
+  private tempo = 124;
 
   constructor() { super('Dźwięk', 'audioinput', /flx10|ddj/i); }
 
@@ -104,6 +105,7 @@ export class AudioSource extends Source {
     if (id === 'demo') {
       const beat = (this.beat = demoBeat());
       beat.setMonitor(this.monitor);
+      beat.setTempo(this.tempo);
       const tap = await tapStream(beat.stream);
       this.tap = tap;
     } else this.tap = await openAudio(id || null);
@@ -114,6 +116,7 @@ export class AudioSource extends Source {
     this.beat?.stop();
     this.tap = this.beat = null;
   }
+  setTempo(bpm: number): void { this.tempo = bpm; this.beat?.setTempo(bpm); }
   /** Browsers may keep sound asleep until the first touch. */
   resume(): void { this.tap?.resume(); this.beat?.resume(); }
   /** The demo beat goes through the virtual mixer, like music through a real one. */

@@ -39,6 +39,10 @@ button[aria-pressed=true] { background: var(--accent); border-color: var(--accen
 .editor { border: 2px solid var(--accent); border-radius: 10px; padding: 16px; margin-top: 16px; }
 .learn-title { font-size: 20px; margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) { .bind.pulse { animation: none; } }
+.beat { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); }
+.fx-label { display: block; font-size: 40px; line-height: 1.2; color: var(--dim); }
+.fx-label.on { color: var(--accent); }
+.log { white-space: pre-wrap; max-height: 320px; overflow: auto; font: 15px/1.6 ui-monospace, monospace; margin: 12px 0 0; }
 .phone { padding: 0 12px 32px; }
 .phone-picture { position: sticky; top: 0; z-index: 2; margin: 0 -12px; background: #000; }
 .phone-picture canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }

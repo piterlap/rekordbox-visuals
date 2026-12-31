@@ -51,7 +51,7 @@ test('hardware report becomes a ready mapping, without uncertain controls', () =
     'ch1-assign-thru': { status: 'ok', message: msg(3, { kind: 'note', bits: 7, last: 0 }), duplicateOf: null },
     'fx-echo': { status: 'ok', message: msg(9), duplicateOf: null },
   } });
-  expect(Object.keys(b).sort()).toEqual(['ch1-assign@0.5', 'ch1-low']);
+  expect(Object.keys(b).sort()).toEqual(['ch1-assign@0.5', 'ch1-low', 'fx-select@1']);
   expect(b['ch1-low']).toMatchObject({ number: 15, bits: 14 });
 });
 test('demo report and foreign files are refused', () => {

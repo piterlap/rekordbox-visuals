@@ -1,5 +1,5 @@
 import type { Bands } from './bands';
-import { BeatLength } from './beat';
+import { Clock } from './clock';
 
 export interface Features {
   bass: number; // 0..1, calibrated to the last ~10 s
@@ -7,7 +7,10 @@ export interface Features {
   high: number;
   energy: number; // overall loudness, slow
   hit: boolean; // a bass hit started in this frame
-  beat: number; // seconds per beat, roughly
+  beat: number; // seconds per beat
+  beats: number; // position in beats, only ever grows
+  bpm: number;
+  sure: boolean; // the tempo can be trusted
 }
 
 const SILENCE = 0.15; // band level below which nothing counts as music
@@ -42,11 +45,11 @@ export class AudioFeatures {
   private bass = new BandFollower(0.012, 0.22);
   private mid = new BandFollower(0.03, 0.25);
   private high = new BandFollower(0.01, 0.12);
-  private length = new BeatLength();
+  readonly clock = new Clock();
   private slowBass = 0;
   private sinceHit = 1;
   private armed = true;
-  private out: Features = { bass: 0, mid: 0, high: 0, energy: 0, hit: false, beat: 60 / 122 };
+  private out: Features = { bass: 0, mid: 0, high: 0, energy: 0, hit: false, beat: 60 / 122, beats: 0, bpm: 122, sure: false };
 
   update(levels: Bands, dt: number): Features {
     this.bass.update(levels.bass, dt);
@@ -56,7 +59,7 @@ export class AudioFeatures {
     const rise = this.bass.raw - this.slowBass;
     this.slowBass = approach(this.slowBass, this.bass.raw, dt, 0.15);
     const hit = this.armed && rise > 0.35 && this.sinceHit > 0.25;
-    if (hit) { this.length.hit(this.sinceHit); this.sinceHit = 0; this.armed = false; }
+    if (hit) { this.sinceHit = 0; this.armed = false; }
     else if (rise < 0.05) this.armed = true;
 
     const loud = Math.max(levels.bass, levels.mid, levels.high);
@@ -66,7 +69,11 @@ export class AudioFeatures {
     o.high = this.high.value;
     o.energy = approach(o.energy, loud < SILENCE ? 0 : Math.min(1, loud * 1.4), dt, 0.6);
     o.hit = hit;
-    o.beat = this.length.seconds;
+    this.clock.update(dt, hit, levels.bass);
+    o.beat = this.clock.beat;
+    o.beats = this.clock.beats;
+    o.bpm = this.clock.bpm;
+    o.sure = this.clock.sure;
     return o;
   }
 }

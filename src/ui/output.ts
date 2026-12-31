@@ -7,6 +7,9 @@ import { describe, isTarget, Mapping, sanitizeBindings } from '../control/mappin
 import { CHANNELS, isMixerControl, Mixer } from '../control/mixer';
 import { ALL_PARAMS, EFFECTS, sanitize, type Settings } from '../control/params';
 import { listenMidi, parseMidi } from '../input/midi';
+import { Sections } from '../analysis/sections';
+import { BeatFx } from '../control/beatfx';
+import type { LogEntry } from '../control/link';
 import { SceneTimer } from '../control/scenes';
 import { AudioSource, CameraSource, MicSource } from '../input/sources';
 import { Pipeline } from '../render/pipeline';
@@ -18,6 +21,8 @@ const KEY = 'dj-visuals-settings';
 const QUIET = { bass: 0, mid: 0, high: 0 };
 
 const MAPPING_KEY = 'dj-visuals-mapping';
+
+const EVENT_NAMES = { break: 'BREAK', build: 'BUILD-UP', drop: 'DROP', swap: 'Powrót basu po moim ruchu', stem: 'Powrót stemu' };
 
 function loadMapping(): Mapping {
   try { return new Mapping(sanitizeBindings(JSON.parse(localStorage.getItem(MAPPING_KEY) ?? 'null'))); } catch { return new Mapping(); }
@@ -70,6 +75,27 @@ export function startOutput(host?: HTMLElement): void {
   const look = new Look();
   const mapping = loadMapping();
   const timer = new SceneTimer();
+  const sections = new Sections();
+  const beatFx = new BeatFx();
+  const log: LogEntry[] = [];
+  let logId = 0;
+  const note = (text: string) => { log.push({ id: ++logId, time: Date.now(), text }); if (log.length > 40) log.shift(); };
+  const control = (id: string, value: number | 'press'): boolean => {
+    const { clock } = analysis;
+    if (id.startsWith('fx-')) {
+      const before = `${beatFx.on}${beatFx.label}`;
+      if (value === 'press') beatFx.press(id); else beatFx.set(id, value);
+      if (before !== `${beatFx.on}${beatFx.label}`) note(`Beat FX ${beatFx.label}: ${beatFx.on ? 'włączony' : 'wyłączony'}`);
+    } else if (id === 'tap') { clock.tap(); if (clock.tapped) note(`Nabite tempo: ${clock.bpm.toFixed(1)} BPM`); }
+    else if (id === 'tempo-double') clock.scale(2);
+    else if (id === 'tempo-half') clock.scale(0.5);
+    else if (id === 'tempo-auto') clock.automatic();
+    else if (id === 'drop') sections.force();
+    else if (id === 'demo-tempo') { audio.setTempo(Number(value)); clock.tempoMoved(); }
+    else if (id.endsWith('-tempo')) clock.tempoMoved();
+    else return false;
+    return true;
+  };
   let learner: Learner | null = null;
   let mix = mixer.mix();
   const midi = { ports: [] as string[], problem: '', last: '' };
@@ -78,6 +104,7 @@ export function startOutput(host?: HTMLElement): void {
   const mixerChanged = () => { mix = mixer.mix(); audio.setMix(mix); };
   const saveMapping = () => { try { localStorage.setItem(MAPPING_KEY, JSON.stringify(mapping.bindings)); } catch { /* assignments last until the window closes */ } };
   const setTarget = (id: string, value: number | 'press') => {
+    if (control(id, value)) return;
     if (id === 'mic') micOn = value !== 0;
     else if (id === 'mic-toggle') micOn = !micOn;
     else if (value === 'press') mixer.press(id);
@@ -131,6 +158,8 @@ export function startOutput(host?: HTMLElement): void {
     else if (k === 'b') black = !black;
     else if (k === ' ') clean = !clean;
     else if (k === 'm') micOn = !micOn;
+    else if (k === 't') control('tap', 'press');
+    else if (k === 'd') control('drop', 'press');
     else if (k === 'f') {
       if (document.fullscreenElement) void document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => { problem = 'Pełny ekran włącz w oknie obrazu: kliknij je i naciśnij F.'; });
@@ -140,7 +169,7 @@ export function startOutput(host?: HTMLElement): void {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     audio.resume();
     mic.resume();
-    if (['b', ' ', 'm', 'f', '1', '2', '3', '4', '5'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
+    if (['b', ' ', 'm', 'f', 't', 'd', '1', '2', '3', '4', '5'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
   });
   for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { audio.resume(); mic.resume(); camera.wake(); });
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) problem = ''; });
@@ -161,6 +190,7 @@ export function startOutput(host?: HTMLElement): void {
     else if (m.type === 'key') key(m.key);
     else if (m.type === 'edit') editor.setMode(m.mode);
     else if (m.type === 'brush') editor.setBrush(m.radius);
+    else if ((m.type === 'virtual' || m.type === 'press') && control(m.id, m.type === 'press' ? 'press' : m.value)) { /* tempo, Beat FX or drop */ }
     else if (m.type === 'virtual' || m.type === 'press') {
       // First touch without a controller: one open channel, like a deck that is playing.
       if (!CHANNELS.some((ch) => mixer.known.has(`ch${ch}-fader`))) for (const ch of CHANNELS) mixer.set(`ch${ch}-fader`, ch === 1 ? 1 : 0);
@@ -196,6 +226,7 @@ export function startOutput(host?: HTMLElement): void {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; pipeline = null; });
   canvas.addEventListener('webglcontextrestored', () => { lost = false; build(); });
 
+  let loggedBpm = 0;
   let last = performance.now();
   let videoTime = -1;
   let lastVideoAt = 0;
@@ -205,10 +236,16 @@ export function startOutput(host?: HTMLElement): void {
     const dt = Math.max(0.001, (now - last) / 1000);
     last = now;
     if (dt < 1) quality.frame(dt * 1000);
-    features = analysis.update(audio.state.ok && audio.tap ? audio.tap.bands() : QUIET, Math.min(dt, 0.1));
+    const bands = audio.state.ok && audio.tap ? audio.tap.bands() : QUIET;
+    features = analysis.update(bands, Math.min(dt, 0.1));
     if (features.hit) hits++;
     if (timer.update(features.hit, settings.auto)) apply({ ...settings, effect: EFFECTS[(EFFECTS.findIndex((e) => e.id === settings.effect) + 1) % EFFECTS.length]!.id });
-    look.update(mix, Math.min(dt, 0.05));
+    const step = Math.min(dt, 0.1);
+    const event = sections.update(bands, features.hit, mix, step, features.beat);
+    if (event) note(EVENT_NAMES[event]);
+    if (Math.abs(features.bpm - loggedBpm) > 1.5 && features.sure) { loggedBpm = features.bpm; note(`Tempo: ${features.bpm.toFixed(1)} BPM`); }
+    const fx = beatFx.update(features.beats, step / features.beat, mix);
+    look.update(mix, Math.min(dt, 0.05), { tension: sections.tension, calm: sections.calm, drop: event === 'drop' });
     const mixed = settings.mic.source === '';
     const heard = (mixed ? audio.state.ok && audio.tap : mic.state.ok && mic.tap) || null;
     const said = settings.mic.source !== 'off' && heard ? heard.voice() : null;
@@ -232,7 +269,7 @@ export function startOutput(host?: HTMLElement): void {
     } else if (now - lastVideoAt > 500) pipeline.vision.still();
     try {
       pipeline.setQuality(quality.level);
-      pipeline.frame({ settings, audio: features, mix, look: look.value, voice: { open: voice.open, level: voice.level, samples: said?.samples ?? null }, video: v, newVideoFrame, black, clean, edit: editor.state }, dt);
+      pipeline.frame({ settings, audio: features, mix, look: look.value, fx, voice: { open: voice.open, level: voice.level, samples: said?.samples ?? null }, video: v, newVideoFrame, black, clean, edit: editor.state }, dt);
     } catch (e) {
       problem = e instanceof Error ? e.message : String(e);
       pipeline.dispose();
@@ -272,7 +309,7 @@ export function startOutput(host?: HTMLElement): void {
       saveMapping();
     }
     const state: OutputState = {
-      type: 'state', settings, cameras, microphones, features, hits, black, clean, problem: [problem, pipeline?.problem].filter(Boolean).join(' '),
+      type: 'state', fx: beatFx.state, section: sections.section, tapped: analysis.clock.tapped, log, settings, cameras, microphones, features, hits, black, clean, problem: [problem, pipeline?.problem].filter(Boolean).join(' '),
       mixer: { values: mixer.values, known: [...mixer.known], mix }, midi, bindings: mapping.bindings, learning: learner?.target ?? null,
       camera: { ...camera.state, dark }, audio: audio.state,
       mic: { ...mic.state, on: micOn, open: voice.open, level: voice.level },

@@ -1,3 +1,5 @@
+import type { Section } from '../analysis/sections';
+import type { FxState } from './beatfx';
 import type { Features } from '../analysis/features';
 import type { Binding } from './mapping';
 import type { Mix } from './mixer';
@@ -8,8 +10,13 @@ export interface DeviceOption { id: string; label: string }
 export interface SourceState { ok: boolean; label: string; problem: string }
 
 /** Everything the panel shows. Sent by the output window a few times per second. */
+export interface LogEntry { id: number; time: number; text: string }
 export interface OutputState {
   type: 'state';
+  fx: FxState;
+  section: Section;
+  tapped: boolean; // tempo set by hand
+  log: LogEntry[]; // the newest ones
   settings: Settings;
   camera: SourceState & { dark: boolean };
   audio: SourceState;

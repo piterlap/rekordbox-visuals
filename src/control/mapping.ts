@@ -1,5 +1,6 @@
 import { parseMidi, type MidiKind } from '../input/midi';
 import { ALL_PARAMS } from './params';
+import { FX_BUTTONS } from './beatfx';
 import { isMixerControl, isStem } from './mixer';
 
 export interface Binding {
@@ -15,10 +16,11 @@ export interface Binding {
   button?: 'press' | 'state'; // press: only "pressed"; state: on and off are separate messages
 }
 
+const BUTTONS = ['stems-reset', 'mic-toggle', 'tap', 'drop', ...FX_BUTTONS];
 /** Targets: mixer controls, 'chN-assign@position', 'mic@0|1|2' (off, on, talkover), buttons and 'param:id'. */
 export const isTarget = (id: string) =>
-  isMixerControl(id.split('@')[0]!) || /^mic@[012]$/.test(id) || id === 'stems-reset' || id === 'mic-toggle' || ALL_PARAMS.some((p) => id === `param:${p.id}`);
-export const isButton = (id: string) => isStem(id) || id === 'stems-reset' || id === 'mic-toggle';
+  isMixerControl(id.split('@')[0]!) || BUTTONS.includes(id) || id === 'fx-depth' || /^fx-select@[0-4]$/.test(id) || /^fx-target@[0-6]$/.test(id) || /^deck[1-4]-tempo$/.test(id) || /^mic@[012]$/.test(id) || ALL_PARAMS.some((p) => id === `param:${p.id}`);
+export const isButton = (id: string) => (isStem(id) && !id.endsWith('-tempo')) || BUTTONS.includes(id);
 
 const KINDS: MidiKind[] = ['note', 'cc', 'pitch', 'program', 'pressure'];
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -80,6 +82,13 @@ export const describe = (b: Binding) =>
   `${b.kind === 'note' ? 'Note' : b.kind === 'cc' ? 'CC' : b.kind} ${b.number}, kanał MIDI ${b.channel}`;
 
 const MIC: Record<string, string> = { 'mic-off': 'mic@0', 'mic-on': 'mic@1', 'mic-talkover': 'mic@2' };
+const REPORT_FX = ['reverb', 'echo', 'trans', 'phaser', 'flanger'];
+const REPORT_TARGETS = ['1', '2', '3', '4', 'master', 'mic', 'sampler'];
+const fxStep = (step: string) => {
+  const select = REPORT_FX.indexOf(step.replace(/^fx-/, ''));
+  const target = REPORT_TARGETS.indexOf(step.replace(/^fx-ch-/, ''));
+  return step.startsWith('fx-ch-') ? `fx-target@${target}` : step.startsWith('fx-') && select >= 0 ? `fx-select@${select}` : undefined;
+};
 const POSITIONS: Record<string, string> = { a: '0', thru: '0.5', b: '1' };
 
 /** Reads midi-flx10.json saved by the hardware test page. Throws a message for the user. */
@@ -89,7 +98,7 @@ export function bindingsFromReport(report: unknown): Record<string, Binding> {
   const found: Record<string, unknown> = {};
   for (const [step, r] of Object.entries(report.controls)) {
     if (!isRecord(r) || r.status !== 'ok' || r.duplicateOf || !isRecord(r.message)) continue;
-    const id = MIC[step] ?? step.replace(/-hi$/, '-high').replace(/-assign-(a|b|thru)$/, (_, p: string) => `-assign@${POSITIONS[p]}`);
+    const id = MIC[step] ?? fxStep(step) ?? step.replace(/-hi$/, '-high').replace(/-assign-(a|b|thru)$/, (_, p: string) => `-assign@${POSITIONS[p]}`);
     const m = r.message;
     found[id] = {
       kind: m.kind, channel: m.channel, number: m.number, bits: m.bits, invert: false, center: false, from: 0, to: 1,

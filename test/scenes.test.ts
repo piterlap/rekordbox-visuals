@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import { AudioFeatures } from '../src/analysis/features';
-import { BeatLength } from '../src/analysis/beat';
 import { SceneTimer, Transition } from '../src/control/scenes';
 import { ALL_PARAMS, DEFAULTS, EFFECTS, sanitize } from '../src/control/params';
 import { tileDelays } from '../src/effects/grid/delays';
@@ -51,12 +50,6 @@ test('no automatic change when it is locked, and a manual change restarts the co
   for (let i = 0; i < 63; i++) expect(t.update(true, 16)).toBe(false);
 });
 
-test('beat length follows the kicks and ignores missed and doubled ones', () => {
-  const b = new BeatLength();
-  expect(b.seconds).toBeCloseTo(60 / 122, 2);
-  for (const gap of [0.5, 0.5, 1, 0.5, 0.25, 0.5, 0.5, 8, 0.5, 0.5]) b.hit(gap);
-  expect(b.seconds).toBeCloseTo(0.5, 2);
-});
 test('features carry the measured beat length', () => {
   const a = new AudioFeatures();
   const beat = 60 / 128;

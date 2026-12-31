@@ -1,6 +1,7 @@
 // Renders with simulated time, so a slow machine still gets the true picture. See check.mjs.
 import { AudioFeatures } from '../../src/analysis/features';
 import { Voice } from '../../src/analysis/voice';
+import { BeatFx } from '../../src/control/beatfx';
 import { Look } from '../../src/control/look';
 import { Mixer } from '../../src/control/mixer';
 import { sanitize } from '../../src/control/params';
@@ -37,6 +38,9 @@ async function scene(params: Record<string, number | string>, seconds: number, d
   for (const [id, v] of Object.entries({ 'ch1-fader': 1, ...controls })) mixer.set(id, v);
   const mix = mixer.mix();
   const look = new Look();
+  const fx = new BeatFx();
+  if (params.fx !== undefined) { fx.set('fx-select', Number(params.fx)); fx.on = true; if (params.fxparts) fx.press('fx-part-' + params.fxparts); if (params.fxvalue !== undefined) fx.set('fx-value', Number(params.fxvalue)); }
+  const music = { tension: Number(params.tension ?? 0), calm: 0, drop: false };
   const speech = new Voice();
   const samples = new Float32Array(2048);
   const lum: number[] = [];
@@ -54,7 +58,7 @@ async function scene(params: Record<string, number | string>, seconds: number, d
       samples[i] = Math.sin(q) * 0.5 + Math.sin(q * 4 + 1) * 0.4 * Math.sin(t * 3) + Math.sin(q * 7) * 0.3;
     }
     speech.update({ db: voice?.db ?? -100, on: voice !== null, mixed: false, sensitivity: 1 }, dt);
-    pipeline.frame({ voice: { open: speech.open, level: speech.level, samples }, settings, audio, mix, look: look.update(mix, dt), video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 1.2, clean: false, edit: NOT_EDITING }, dt);
+    pipeline.frame({ voice: { open: speech.open, level: speech.level, samples }, settings, audio, mix, fx: fx.update(audio.beats, dt / audio.beat, mix), look: look.update(mix, dt, { ...music, drop: params.drop !== undefined && Math.abs(t - seconds + Number(params.drop)) < dt / 2 }), video: source as unknown as HTMLVideoElement, newVideoFrame: kind === 'nocamera' ? 0 : dt, black: t < seconds - 1.2, clean: false, edit: NOT_EDITING }, dt);
     if (t >= seconds - 1.2) lum.push(meanLuminance(pipeline.gpu.gl, 0, 0, canvas.width, canvas.height));
     await pause();
   }

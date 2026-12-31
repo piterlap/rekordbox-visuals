@@ -78,14 +78,13 @@ export function demoPerson(): MediaStream {
 }
 
 export const DEMO_BPM = 124;
-const STEP = 60 / DEMO_BPM / 4;
 /** Bars: 0-3 intro, 4-11 groove, 12-15 break and build-up, 16-23 drop. Then again. */
 export function demoSection(bar: number): 'intro' | 'groove' | 'break' | 'drop' {
   const b = bar % 24;
   return b < 4 ? 'intro' : b < 12 ? 'groove' : b < 16 ? 'break' : 'drop';
 }
 
-export interface DemoBeat { stream: MediaStream; resume(): void; setMix(mix: Mix): void; setMonitor(on: boolean): void; stop(): void }
+export interface DemoBeat { stream: MediaStream; resume(): void; setMix(mix: Mix): void; setMonitor(on: boolean): void; setTempo(bpm: number): void; stop(): void }
 
 /** Simple house loop made of oscillators and noise. Silent unless monitor is on. */
 export function demoBeat(): DemoBeat {
@@ -159,6 +158,7 @@ export function demoBeat(): DemoBeat {
   };
 
   let step = 0;
+  let bpm = DEMO_BPM;
   let next = ctx.currentTime + 0.1;
   const schedule = () => {
     if (next < ctx.currentTime) next = ctx.currentTime + 0.05; // after the tab was asleep
@@ -179,7 +179,7 @@ export function demoBeat(): DemoBeat {
         if (s % (progress > 0.75 ? 1 : progress > 0.5 ? 2 : 4) === 0) hiss(next, 1200 + progress * 5000, 0.05 + 0.25 * progress, 0.1);
       }
       step++;
-      next += STEP;
+      next += 15 / bpm;
     }
   };
   const timer = setInterval(schedule, 60);
@@ -196,6 +196,7 @@ export function demoBeat(): DemoBeat {
       set(highPass.frequency, 10 * 400 ** Math.max(0, m.filter));
       for (const id of ['drums', 'vocal', 'inst'] as const) set(bus[id].gain, m.stems[id]);
     },
+    setTempo: (v) => { bpm = v; },
     setMonitor: (on) => speakers.gain.setTargetAtTime(on ? 0.6 : 0, ctx.currentTime, 0.05),
     stop: () => { clearInterval(timer); void ctx.close(); },
   };

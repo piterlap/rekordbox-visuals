@@ -11,6 +11,9 @@ import { Gods } from '../effects/gods';
 import { Grid } from '../effects/grid';
 import { Trails } from '../effects/trails';
 import { Finish } from './finish';
+import { BeatFxPass, MAXIMUM } from './beatFxPass';
+import { STAGE } from './stage';
+import type { FxView } from '../control/beatfx';
 import { COPY, Gpu, type Target } from './gl';
 import { Projection, type Editing } from './projection';
 import { FlashLimiter } from './limiter';
@@ -32,6 +35,7 @@ export interface PipelineInput {
   audio: Features;
   mix: Mix;
   look: LookState;
+  fx: FxView;
   voice: VoiceShape;
   video: HTMLVideoElement;
   newVideoFrame: number; // seconds since the previous camera frame, 0 = no new frame
@@ -57,6 +61,9 @@ export class Pipeline {
   private scene: Target;
   private next: Target; // the outgoing effect
   private mixed: Target;
+  private spare: Target;
+  private beatFx: BeatFxPass;
+  private waveOnly: Target;
   private picture: Target;
   private level = 0;
   private time = 20; // skips the first seconds, when the sources overlap
@@ -74,6 +81,9 @@ export class Pipeline {
     this.next = this.gpu.target(...SIZES[0]!);
     this.mixed = this.gpu.target(...SIZES[0]!);
     this.picture = this.gpu.target(...SIZES[0]!, 'byte');
+    this.spare = this.gpu.target(...SIZES[0]!);
+    this.waveOnly = this.gpu.target(960, 540);
+    this.beatFx = new BeatFxPass(this.gpu);
     this.fitted = this.gpu.target(...SIZES[0]!, 'byte');
     this.projection = new Projection(this.gpu);
     this.limiter = new FlashLimiter(this.gpu, ...SIZES[0]!);
@@ -85,10 +95,11 @@ export class Pipeline {
     const size = SIZES[level]!;
     this.limiter.resize(...size); // before the canvas, so the picture carries over
     [this.canvas.width, this.canvas.height] = size;
-    this.gpu.free(this.scene, this.next, this.mixed, this.picture, this.fitted);
+    this.gpu.free(this.scene, this.next, this.mixed, this.spare, this.picture, this.fitted);
     this.scene = this.gpu.target(...size);
     this.next = this.gpu.target(...size);
     this.mixed = this.gpu.target(...size);
+    this.spare = this.gpu.target(...size);
     this.picture = this.gpu.target(...size, 'byte');
     this.fitted = this.gpu.target(...size, 'byte');
     for (const e of Object.values(this.effects)) e.setQuality(level);
@@ -114,13 +125,24 @@ export class Pipeline {
     if (id && !this.broken.has(id)) this.run(id, (e) => { e.update(frame, 0.001); e.render(frame, this.next); });
   }
 
+  /** The current effect, or two of them melting into each other. */
+  private scenes(frame: FrameInput, now: EffectId, old: EffectId | null, k: number, to: Target): void {
+    if (!old || old === now) return this.run(now, (e) => e.render(frame, to));
+    this.run(now, (e) => e.render(frame, this.spare));
+    this.run(old, (e) => e.render(frame, this.next));
+    this.gpu.draw(MELT, to, { uFrom: this.next, uTo: this.spare, uCenter: this.vision.center, uK: k });
+  }
+
   frame(input: PipelineInput, realDt: number): void {
     const dt = Math.min(realDt, MAX_DT);
     this.time += dt;
     if (input.newVideoFrame > 0) this.vision.update(input.video, input.settings, input.newVideoFrame);
+    const { look, fx } = input;
+    const params = { ...input.settings.params };
+    params.visible! += (Math.max(params.visible!, 0.85) - params.visible!) * look.calm * 0.8; // the DJ steps forward in a break
     const frame: FrameInput = {
       time: this.time, camera: this.vision.camera, motion: this.vision.motion, center: this.vision.center,
-      audio: input.audio, params: input.settings.params, faces: input.settings.faces, mix: input.mix, look: input.look,
+      audio: input.audio, params, faces: input.settings.faces, mix: input.mix, look,
     };
     const wanted = this.broken.has(input.settings.effect) ? 'fluid' : input.settings.effect;
     const { from, to, k } = this.transition.update(wanted, input.audio.hit, dt);
@@ -130,18 +152,38 @@ export class Pipeline {
     this.run(now, (e) => e.update(frame, dt));
     if (!from) this.warm(frame);
     if (input.black) return this.limiter.black();
+    const fxOn = this.beatFx.active(fx);
     if (input.clean) this.gpu.draw(COPY, this.picture, { uTex: this.vision.camera });
     else {
-      this.run(now, (e) => e.render(frame, this.scene));
+      this.scenes(frame, now, old, k, this.scene);
       let scene = this.scene;
-      if (old && old !== now) {
-        this.run(old, (e) => e.render(frame, this.next));
-        this.gpu.draw(MELT, this.mixed, { uFrom: this.next, uTo: this.scene, uCenter: this.vision.center, uK: k });
+      if (fxOn && !fx.onMic) {
+        if (fx.parts.every(Boolean)) this.beatFx.apply(this.scene, this.next, this.mixed, fx, this.time, dt);
+        else { // only chosen stems: the rest of the picture stays untouched
+          const only = (keep: (i: number) => number): FrameInput => ({ ...frame, look: { ...look, layers: look.layers.map((v, i) => v * keep(i)) as LookState['layers'] } });
+          this.scenes(only((i) => fx.parts[i]!), now, old, k, this.scene);
+          this.beatFx.apply(this.scene, this.next, this.mixed, fx, this.time, dt);
+          this.scenes(only((i) => 1 - fx.parts[i]!), now, old, k, this.scene);
+          this.gpu.draw(MAXIMUM, this.next, { uA: this.scene, uB: this.mixed });
+          this.gpu.draw(COPY, this.mixed, { uTex: this.next });
+        }
         scene = this.mixed;
       }
-      this.finish.render(scene, this.picture, this.time, input.look);
+      if (look.tension > 0.01 || look.drop > 0) {
+        const out = scene === this.scene ? this.mixed : this.scene;
+        this.gpu.draw(STAGE, out, { uTex: scene, uCenter: this.vision.center, uTension: look.tension, uDrop: look.drop, uAge: look.dropAge, uBeats: input.audio.beats % 4096, uTime: this.time });
+        scene = out;
+      }
+      this.finish.render(scene, this.picture, this.time, look);
     }
     this.voiceWave.draw(this.picture, input.voice, input.settings.mic, this.vision.center, dt);
+    if (fxOn && fx.onMic) {
+      this.gpu.draw('void main() { o = vec4(0.0); }', this.waveOnly, {});
+      this.voiceWave.draw(this.waveOnly, input.voice, input.settings.mic, this.vision.center, 0);
+      this.beatFx.apply(this.waveOnly, this.next, this.mixed, fx, this.time, dt);
+      this.gpu.draw(MAXIMUM, this.fitted, { uA: this.picture, uB: this.mixed });
+      this.gpu.draw(COPY, this.picture, { uTex: this.fitted });
+    }
     const fit = this.projection.needed(input.settings, input.edit);
     if (fit) this.projection.draw(this.picture, this.fitted, input.settings, input.edit);
     this.limiter.show(fit ? this.fitted : this.picture, dt);
