@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="pl">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
+<title>Wizualizacje DJ</title>
+  <script type="module" crossorigin>(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))t(e);new MutationObserver(e=>{for(let n of e)if(n.type===`childList`)for(let e of n.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&t(e)}).observe(document,{childList:!0,subtree:!0});function t(e){var t;if(e.ep)return;e.ep=!0;let n=(t={},e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t);fetch(e.href,n).catch(()=>{})}})();var[N,ee]=[80,180],te=12,ne=4,i=32,a=e=>e-Math.round(e),o=class{bpm=122;beats=0;sure=!1;tapped=!1;time=0;hits=[];taps=[];goal=122;anchor=null;offset=0;silent=1e9;hurry=0;get beat(){return 60/this.bpm}get phase(){return this.beats-Math.floor(this.beats)}update(e,t,n=.7){this.time+=e,this.hurry=Math.max(0,this.hurry-e),this.silent+=e*this.bpm/60,t&&(this.hits.push({t:this.time,level:n}),this.listen());let r=this.hits.at(-1);r&&this.time-r.t<.08&&(r.level=Math.max(r.level,n)),this.sure=this.silent<i,this.bpm+=(this.goal-this.bpm)*(1-Math.exp(-e/(this.hurry?.15:.4)));let a=e*this.bpm/60,o=Math.max(-.45*a,Math.min(.45*a,this.offset*(1-Math.exp(-e/.35))));this.offset-=o,this.beats+=a+o}tempoMoved(){this.hurry=6}tap(){if(this.time-(this.taps.at(-1)??-9)>2&&(this.taps=[]),this.taps.push(this.time),this.taps.length>8&&this.taps.shift(),this.taps.length<3)return;let e=60*(this.taps.length-1)/(this.taps.at(-1)-this.taps[0]);e<N/2||e>ee*1.2||(this.tapped=!0,this.set(e),this.offset=a(-this.beats),this.silent=0)}scale(e){this.tapped=!0,this.set(this.goal*e)}automatic(){this.anchor=null,this.tapped=!1,this.hits=[],this.taps=[]}set(e){this.anchor=this.goal=this.bpm=e}listen(){let e=this.hurry?ne:te;this.hits=this.hits.filter(t=>this.time-t.t<e);let t=this.hits,n=this.fit(t),r=t.filter(e=>this.time-e.t<ne);if(r.length>=6&&r.length<t.length){let e=this.fit(r);e&&(!n||e.score>n.score+.04)&&(n=e,this.hits=t=r)}if(!n||t.length<5||n.score<.72)return;this.goal=n.bpm;let i=this.time*(n.bpm/60)-n.phase-this.beats,[o,s]=[a(i),a(i+.5)];this.offset=n.half&&Math.abs(s)<Math.abs(o)?s:o,this.silent=0}fit(e){if(e.length<4)return null;let[t,n]=this.anchor?[this.anchor*.96,this.anchor*1.04]:[N,ee],r=e.at(-1).t,i=t=>{let n=(n,i)=>{let a=0,o=0,s=0;for(let{t:c,level:l}of e){let e=(1+Math.max(0,1-(r-c)/6))*(i?10**(l*3.5):1),u=c*t*n*2*Math.PI/60;a+=e*Math.cos(u),o+=e*Math.sin(u),s+=e}return{score:Math.hypot(a,o)/s,phase:Math.atan2(o,a)/(2*Math.PI)/n}},i={...n(1,!1),half:!1},a=n(2,!1),o=n(1,!0),s=o.score>.2;if((s||this.anchor)&&a.score*.95>i.score){let e=s?a.phase+Math.round((o.phase-a.phase)*2)/2:a.phase;i={score:a.score*.95,phase:e,half:!s}}return{bpm:t,...i}},a=[];for(let e=t;e<=n;e+=.5)a.push(i(e));let o=Math.max(...a.map(e=>e.score)),s=a.findIndex(e=>e.score>o-.05);for(;a[s+1]&&a[s+1].score>a[s].score;)s++;let c=a[s];for(let e=c.bpm-.5;e<=c.bpm+.5;e+=.05){let t=i(e);t.score>c.score&&(c=t)}return c}},s=.15,c=.15,l=10,u=(e,t,n,r)=>e+(t-e)*(1-Math.exp(-n/r)),d=class{attack;release;lo=-1;hi=-1;value=0;raw=0;constructor(e,t){this.attack=e,this.release=t}update(e,t){e<s?this.raw=0:(this.lo<0&&(this.lo=this.hi=e),this.lo=e<this.lo?e:u(this.lo,e,t,l),this.hi=e>this.hi?e:u(this.hi,e,t,l),this.raw=Math.min(1,(e-this.lo)/Math.max(c,this.hi-this.lo))),this.value=u(this.value,this.raw,t,this.raw>this.value?this.attack:this.release)}},f=class{bass=new d(.012,.22);mid=new d(.03,.25);high=new d(.01,.12);clock=new o;slowBass=0;sinceHit=1;armed=!0;out={bass:0,mid:0,high:0,energy:0,hit:!1,beat:60/122,beats:0,bpm:122,sure:!1};update(e,t){this.bass.update(e.bass,t),this.mid.update(e.mid,t),this.high.update(e.high,t),this.sinceHit+=t;let n=this.bass.raw-this.slowBass;this.slowBass=u(this.slowBass,this.bass.raw,t,.15);let r=this.armed&&n>.35&&this.sinceHit>.25;r?(this.sinceHit=0,this.armed=!1):n<.05&&(this.armed=!0);let i=Math.max(e.bass,e.mid,e.high),a=this.out;return a.bass=this.bass.value,a.mid=this.mid.value,a.high=this.high.value,a.energy=u(a.energy,i<s?0:Math.min(1,i*1.4),t,.6),a.hit=r,this.clock.update(t,r,e.bass),a.beat=this.clock.beat,a.beats=this.clock.beats,a.bpm=this.clock.bpm,a.sure=this.clock.sure,a}},p=-52,m=.4,h=class{level=0;open=0;music=0;hold=0;update(e,t){let n=(e=>10**(e/10))(e.db);e.mixed&&(e.on||(this.music+=(n-this.music)*(1-Math.exp(+-t))),n=Math.max(1e-10,n-this.music*1.6));let r=10*Math.log10(n),i=e.on&&r>p;this.hold=i?m:Math.max(0,this.hold-t);let a=e.on&&this.hold>0;this.open=Math.min(1,Math.max(0,this.open+(a?t/.3:-t/.5)));let o=Math.min(1,Math.max(0,(r-p)/46)),s=i?Math.min(1,o**1.5*e.sensitivity):0;this.level+=(s-this.level)*(1-Math.exp(-t/(s>this.level?.02:.2)))}},g=()=>new BroadcastChannel(`dj-visuals`);function _(e){let t=e[0];if(t===void 0||t<128||t>=240)return null;let n=(t&15)+1,r=e[1],i=e[2];if(r===void 0)return null;let a=t>>4;if(a===12)return{kind:`program`,channel:n,number:0,value:r};if(a===13)return{kind:`pressure`,channel:n,number:0,value:r};if(i===void 0)return null;switch(a){case 8:return{kind:`note`,channel:n,number:r,value:0};case 9:return{kind:`note`,channel:n,number:r,value:i};case 10:return{kind:`pressure`,channel:n,number:r,value:i};case 11:return{kind:`cc`,channel:n,number:r,value:i};default:return{kind:`pitch`,channel:n,number:0,value:i<<7|r}}}async function v(e,t){let n=await navigator.requestMIDIAccess({sysex:!1}),r=()=>{let r=[];n.inputs.forEach(t=>{if(t.state!==`connected`)return;let n=t.name??t.id;r.push(n),t.onmidimessage=t=>{t.data&&e({t:performance.now(),port:n,data:[...t.data]})}}),t(r)};n.onstatechange=r,r()}var y=800,b=e=>`${e.port}|${e.kind}:${e.channel}:${e.number}`,x=e=>(e.max-e.min)/(e.bits===14?16383:127),S=e=>e.points.filter(e=>e.v>0).length,C=e=>Array.from({length:e},(t,n)=>({x:(n+.5)/e,y:e===1?.48:n%2?.58:.43,size:e===1?.36:Math.min(.27,.62/e)}));function w(e,t){return C(t).map((t,n)=>e?.[n]??t)}function T(e,t,n){let r=e=>((e.x-t)*16/9)**2+(e.y-n)**2;return e.reduce((t,n,i)=>r(n)<r(e[t])?i:t,0)}function E(e,t,n,r){return[...w(e,t).map((e,t)=>t===n?{...e,...r}:e),...(e??[]).slice(t)]}var[D,O]=[128,72];function k(e,t,n,r,i){for(let a=0;a<O;a++)for(let o=0;o<D;o++)Math.hypot(((o+.5)/D-t)*16/9,(a+.5)/O-n)<r&&(e[a*D+o]=i?255:0)}function A(e){let t=new Uint8Array(D*O),n=0,r=!0;for(let i of e.split(`.`)){let e=parseInt(i,36);if(!/^[0-9a-z]+$/.test(i)||n+e>t.length)return null;r&&t.fill(255,n,n+e),n+=e,r=!r}return n===t.length?t:null}var j=[[0,0],[1,0],[1,1],[0,1]];function M(e){let t=[];e.forEach(([e,n],r)=>{let[i,a]=j[r];t.push([e,n,1,0,0,0,-i*e,-i*n,i],[0,0,0,e,n,1,-a*e,-a*n,a])});for(let e=0;e<8;e++){let n=e;for(let r=e;r<8;r++)Math.abs(t[r][e])>Math.abs(t[n][e])&&(n=r);if(Math.abs(t[n][e])<1e-6)return null;[t[e],t[n]]=[t[n],t[e]];for(let n=0;n<8;n++){if(n===e)continue;let r=t[n][e]/t[e][e];for(let i=e;i<9;i++)t[n][i]-=r*t[e][i]}}let n=t.map((e,t)=>e[8]/e[t]);return new Float32Array([n[0],n[3],n[6],n[1],n[4],n[7],n[2],n[5],1])}var e=[`Zachód słońca`,`Laguna`,`Neon`,`Złoto i szmaragd`,`Lód`],t=[{id:`visible`,label:`Ile mnie widać`,hint:`moja sylwetka na tle płynu`,min:0,max:1,step:.01,default:.35},{id:`motion`,label:`Siła ruchu`,hint:`jak mocno ręce mieszają płyn`,min:0,max:2,step:.01,default:1},{id:`swirl`,label:`Wirowość`,hint:`od gładkich fal do drobnych wirów`,min:0,max:1,step:.01,default:.45},{id:`fade`,label:`Zanikanie`,hint:`jak szybko kolor znika`,min:0,max:1,step:.01,default:.4},{id:`viscosity`,label:`Lepkość`,hint:`od wody do miodu`,min:0,max:1,step:.01,default:.3},{id:`palette`,label:`Paleta`,hint:`zestaw kolorów`,min:0,max:e.length-1,step:1,default:0,names:e}],n=t[0],r=t[5],re=[{...n,hint:`moja sylwetka w płomieniach`},{id:`fire-motion`,label:`Czułość ruchu`,hint:`jak łatwo ręce zapalają ogień`,min:0,max:2,step:.01,default:1},{id:`fire-height`,label:`Wysokość`,hint:`jak wysoko sięgają płomienie`,min:0,max:1,step:.01,default:.5},{id:`fire-cooling`,label:`Stygnięcie`,hint:`jak szybko ogień gaśnie`,min:0,max:1,step:.01,default:.4},{id:`fire-turbulence`,label:`Turbulencja`,hint:`od równych języków do szarpanych`,min:0,max:1,step:.01,default:.5},{id:`fire-sparks`,label:`Iskry`,hint:`ile iskier przy wysokich tonach`,min:0,max:1,step:.01,default:.5},{id:`fire-palette`,label:`Kolor ognia`,hint:`zestaw kolorów`,min:0,max:2,step:1,default:0,names:[`Klasyczny`,`Niebieski`,`Kwasowa zieleń`]}],P=[{...n,hint:`ja w naturalnych kolorach`},{id:`grid-layout`,label:`Układ`,hint:`ile kafelków`,min:0,max:3,step:1,default:2,names:[`1 × 1`,`2 × 2`,`3 × 3`,`4 × 4`]},{id:`grid-step`,label:`Podział`,hint:`opóźnienie między kafelkami, w beatach`,min:0,max:3,step:1,default:1,names:[`1/4`,`1/2`,`1`,`2`]},{id:`grid-fade`,label:`Zanikanie kolorów`,hint:`jak bardzo blakną starsze kopie`,min:0,max:1,step:.01,default:.5},{id:`grid-gap`,label:`Odstępy`,hint:`przerwy między kafelkami`,min:0,max:1,step:.01,default:.25},{id:`grid-random`,label:`Losowość`,hint:`jak często kafelki zamieniają się miejscami`,min:0,max:1,step:.01,default:.2},r],F=[{...n,hint:`moja ostra sylwetka przed smugami`},{id:`trail-step`,label:`Opóźnienie`,hint:`odstęp między kopiami, w beatach`,min:0,max:3,step:1,default:1,names:[`1/4`,`1/2`,`1`,`2`]},{id:`trail-length`,label:`Długość śladu`,hint:`jak długo widać stare kopie`,min:0,max:1,step:.01,default:.6},{id:`trail-blur`,label:`Rozmycie`,hint:`od ostrych kopii do mgły`,min:0,max:1,step:.01,default:.5},{id:`trail-drift`,label:`Rozchodzenie`,hint:`jak mocno kopie rosną i odpływają`,min:0,max:1,step:.01,default:.4},r],I=[{id:`fluid`,name:`Płyn`,params:t},{id:`fire`,name:`Ogień`,params:re},{id:`grid`,name:`Siatka echo`,params:P},{id:`trails`,name:`Smugi`,params:F},{id:`gods`,name:`Bóstwa`,params:[{id:`god-count`,label:`Ile twarzy`,hint:`jedna na każde drzewo`,min:1,max:5,step:1,default:3,names:[``,`1`,`2`,`3`,`4`,`5`]},{id:`god-size`,label:`Wielkość twarzy`,hint:`wszystkie naraz`,min:.5,max:1.8,step:.01,default:1},{id:`god-trip`,label:`Odlot`,hint:`jak mocno płyną i mienią się wzory`,min:0,max:1,step:.01,default:.6},{id:`god-leaves`,label:`Liście`,hint:`jak gęste są liście w tle`,min:0,max:1,step:.01,default:.7},{id:`god-wind`,label:`Wiatr`,hint:`jak mocno poruszają się liście`,min:0,max:1,step:.01,default:.5},{id:`god-palette`,label:`Kolory bóstw`,hint:`zestaw kolorów`,min:0,max:2,step:1,default:0,names:[`Wizja`,`Duch lasu`,`Ultrafiolet`]},{id:`god-visible`,label:`Ile mnie widać`,hint:`moja sylwetka między liśćmi`,min:0,max:1,step:.01,default:0}]}],ie=[0,16,32,64],ae=[...new Map(I.flatMap(e=>e.params.map(e=>[e.id,e])).reverse()).values()].reverse(),oe=[`line`,`mirror`,`circle`],L={sensitivity:[.2,3,1],height:[.2,1.5,1],thickness:[.3,3,1],glow:[0,2,1],position:[.2,.8,.6],dim:[0,1,.6]},se=[`Naturalny`,`Kontury`,`Neon`,`Sylwetka`,`Termowizja`,`Plakat`,`Kropki`],R={effect:`fluid`,preset:``,auto:0,mic:{source:``,auto:!1,variant:`line`,sensitivity:1,height:1,thickness:1,glow:1,position:.6,dim:.6},params:Object.fromEntries(ae.map(e=>[e.id,e.default])),cameraId:``,audioId:``,style:0,lines:1,cutout:!1,mirror:!0,rotate:0,brightness:1,contrast:1,crop:{left:0,right:0,top:0,bottom:0},faces:null,corners:j,mask:``,projector:!1,quality:-1,monitor:!1,midi:!1},z=(e,t,n,r)=>typeof e==`number`&&Number.isFinite(e)?Math.min(n,Math.max(t,e)):r,B=(e,t)=>typeof e==`string`?e:t,V=(e,t)=>typeof e==`boolean`?e:t,H=e=>e&&typeof e==`object`?e:{};function ce(e){let t=H(e),n=H(t.params),r=H(t.crop),i=H(t.mic),a=e=>z(i[e],L[e][0],L[e][1],L[e][2]),o=e=>z(r[e],0,.45,0);return{effect:I.find(e=>e.id===t.effect)?.id??R.effect,preset:B(t.preset,``).slice(0,40),auto:ie.includes(t.auto)?t.auto:0,mic:{source:B(i.source,``),auto:V(i.auto,!1),variant:oe.find(e=>e===i.variant)??`line`,sensitivity:a(`sensitivity`),height:a(`height`),thickness:a(`thickness`),glow:a(`glow`),position:a(`position`),dim:a(`dim`)},params:Object.fromEntries(ae.map(e=>[e.id,z(n[e.id],e.min,e.max,e.default)])),cameraId:B(t.cameraId,R.cameraId),audioId:B(t.audioId,R.audioId),style:Number.isInteger(t.style)&&se[t.style]?t.style:0,lines:z(t.lines,.5,3,1),cutout:V(t.cutout,!1),mirror:V(t.mirror,R.mirror),rotate:[0,90,180,270].includes(t.rotate)?t.rotate:0,brightness:z(t.brightness,.3,3,1),contrast:z(t.contrast,.5,2,1),crop:{left:o(`left`),right:o(`right`),top:o(`top`),bottom:o(`bottom`)},faces:Array.isArray(t.faces)?t.faces.slice(0,5).map(e=>{let t=H(e);return{x:z(t.x,0,1,.5),y:z(t.y,0,1,.5),size:z(t.size,.08,.8,.3)}}):null,corners:Array.isArray(t.corners)&&t.corners.length===4&&t.corners.every(e=>Array.isArray(e)&&e.length===2&&e.every(e=>typeof e==`number`&&e>=-.5&&e<=1.5))?t.corners:j,mask:typeof t.mask==`string`&&A(t.mask)?t.mask:``,projector:V(t.projector,!1),quality:[-1,0,1,2].includes(t.quality)?t.quality:-1,monitor:V(t.monitor,R.monitor),midi:V(t.midi,R.midi)}}var U=[{id:`reverb`,name:`REVERB`,values:[10,25,50,75,100],start:2,unit:`%`},{id:`echo`,name:`ECHO`,values:[1/8,.25,.5,.75,1,2,4],start:4,unit:`beat`},{id:`trans`,name:`TRANS`,values:[1/16,1/8,.25,.5,1,2,4],start:3,unit:`beat`},{id:`phaser`,name:`PHASER`,values:[1,2,4,8,16,32,64],start:5,unit:`beat`},{id:`flanger`,name:`FLANGER`,values:[1,2,4,8,16,32,64],start:5,unit:`beat`}],W=[`Kanał 1`,`Kanał 2`,`Kanał 3`,`Kanał 4`,`MASTER`,`MIC`,`SAMPLER`],G=[`fx-part-drums`,`fx-part-vocal`,`fx-part-inst`],le=[`fx-on`,`fx-beat-down`,`fx-beat-up`,...G],ue={"0.0625":`1/16`,"0.125":`1/8`,"0.25":`1/4`,"0.5":`1/2`,"0.75":`3/4`},de=class{on=!1;selected=1;depth=1;target=4;parts=[!0,!0,!0];view={amount:{reverb:0,echo:0,trans:0,phaser:0,flanger:0},value:{reverb:50,echo:1,trans:.5,phaser:32,flanger:32},gate:0,cycle:0,beats:0,parts:[1,1,1],onMic:!1};index=U.map(e=>e.start);started=null;tailEnd=0;get value(){return U[this.selected].values[this.index[this.selected]]}get label(){let e=U[this.selected];return`${e.name} ${e.unit===`%`?`${this.value}%`:(e=>ue[e]??String(e))(this.value)}`}get state(){return{on:this.on,selected:this.selected,depth:this.depth,target:this.target,label:this.label,parts:[...this.parts]}}set(e,t){e===`fx-depth`?this.depth=Math.min(1,Math.max(0,t)):e===`fx-select`&&U[t]?(t!==this.selected&&(this.started=null),this.selected=t):e===`fx-target`&&W[t]?this.target=t:e===`fx-on`?this.on=t>.5:e===`fx-value`?this.index[this.selected]=Math.min(U[this.selected].values.length-1,Math.max(0,Math.round(t))):G.includes(e)&&(this.parts[G.indexOf(e)]=t>.5)}press(e){e===`fx-on`?this.on=!this.on:e===`fx-beat-up`?this.set(`fx-value`,this.index[this.selected]+1):e===`fx-beat-down`?this.set(`fx-value`,this.index[this.selected]-1):G.includes(e)&&(this.parts[G.indexOf(e)]=!this.parts[G.indexOf(e)])}update(e,t,n){let r=this.view,i=this.target>3||!n.known||n.channels[this.target]>0,a=this.on&&i;a?this.started??=e:this.started=null;let o=U[this.selected].id;r.beats=e,r.value[o]=this.value,this.started!==null&&this.value>0&&(r.cycle=(e-this.started)/r.value[o]%1);let s=1-Math.exp(-t/.18);for(let e of U){let t=a&&e.id===o?this.depth:0;e.id!==`echo`&&e.id!==`reverb`&&(r.amount[e.id]+=(t-r.amount[e.id])*s,r.amount[e.id]<.004&&!t&&(r.amount[e.id]=0))}let c=a&&(o===`echo`||o===`reverb`)?1:0;if(r.gate+=(c-r.gate)*(1-Math.exp(-t/.06)),c){for(let e of[`echo`,`reverb`])r.amount[e]+=((e===o?this.depth:0)-r.amount[e])*s;this.tailEnd=e+(o===`echo`?r.value.echo*6:8+this.value*.12)}else e>this.tailEnd&&(r.amount.echo=r.amount.reverb=0);let l=!this.parts.some(Boolean);return this.parts.forEach((e,t)=>{r.parts[t]=e||l?1:0}),r.onMic=this.target===5,r}},et=[1,2,3,4],tt=[[`high`,`HI`],[`mid`,`MID`],[`low`,`LOW`],[`color`,`COLOR`],[`fader`,`Fader`]],nt=[[`drums`,`D`,`Drums`],[`vocal`,`V`,`Vocal`],[`inst`,`I`,`Instrumental`]],K={crossfader:.5};for(let e of et){for(let t of[`high`,`mid`,`low`,`color`,`assign`])K[`ch${e}-${t}`]=.5;K[`ch${e}-fader`]=1;for(let[t]of nt)K[`deck${e}-${t}`]=1}var rt=e=>e in K,it=e=>e.startsWith(`deck`),at=(e,t)=>e<=t?0:(e-t)/(1-t),ot=e=>at((.5-e)*2,.05),st=class{values={...K};known=new Set;set(e,t){rt(e)&&Number.isFinite(t)&&(this.values[e]=Math.min(1,Math.max(0,t)),this.known.add(e))}press(e){if(e===`stems-reset`)for(let e of et)for(let[t]of nt)this.set(`deck${e}-${t}`,1);else it(e)&&this.set(e,this.values[e]>.5?0:1)}reset(){this.values={...K},this.known.clear()}mix(){let e=e=>this.values[e],t=et.some(e=>this.known.has(`ch${e}-fader`)),n=et.map(n=>{if(t&&!this.known.has(`ch${n}-fader`))return 0;let r=e(`ch${n}-fader`);return(r<.02?0:r)*function(e,t){return e>.25&&e<.75?1:Math.min(1,2*(e<=.25?1-t:t))}(e(`ch${n}-assign`),e(`crossfader`))}),r=n.reduce((e,t)=>e+t,0),i=e=>r===0?0:n.reduce((t,n,r)=>t+n*e(et[r]),0)/r,a=t=>n.map((n,r)=>n*e(`deck${r+1}-${t}`)),o=e=>{let t=e.reduce((e,t)=>e+t,0);return t?e.map(e=>e/t):e},s=a(`vocal`),c=a(`inst`);return{low:i(t=>ot(e(`ch${t}-low`))),mid:i(t=>ot(e(`ch${t}-mid`))),high:i(t=>ot(e(`ch${t}-high`))),filter:i(t=>{let n=(e(`ch${t}-color`)-.5)*2;return Math.sign(n)*at(Math.abs(n),.05)}),channels:n,known:this.known.size>0,stems:{drums:Math.max(...a(`drums`)),vocal:Math.max(...s),inst:Math.max(...c)},vocalFrom:t?o(s):[1,0,0,0],instFrom:t?o(c):[1,0,0,0]}}},ct=[`stems-reset`,`mic-toggle`,`tap`,`drop`,`preset-prev`,`preset-next`,...le],lt=e=>rt(e.split(`@`)[0])||ct.includes(e)||e===`fx-depth`||/^fx-select@[0-4]$/.test(e)||/^fx-target@[0-6]$/.test(e)||/^deck[1-4]-tempo$/.test(e)||/^mic@[012]$/.test(e)||ae.some(t=>e===`param:${t.id}`),ut=e=>it(e)&&!e.endsWith(`-tempo`)||ct.includes(e),dt=[`note`,`cc`,`pitch`,`program`,`pressure`],en=e=>typeof e==`object`&&!!e&&!Array.isArray(e),tn=e=>typeof e==`number`&&e>=0&&e<=1;function nn(e){return en(e)?Object.fromEntries(Object.entries(e).filter(([e,t])=>lt(e)&&en(t)&&dt.includes(t.kind)&&Number.isInteger(t.channel)&&Number.isInteger(t.number)&&(t.bits===7||t.bits===14)&&typeof t.invert==`boolean`&&typeof t.center==`boolean`&&tn(t.from)&&tn(t.to))):{}}var rn=(e,t)=>{let n=t===14?8192:64,r=t===14?16383:127;return e<=n?e/n*.5:.5+(e-n)/(r-n)*.5},an=class{bindings;coarse=new Map;constructor(e={}){this.bindings=e}receive(e){let t=_(e);if(!t)return[];let n=t.channel*128+t.number;t.kind===`cc`&&t.number<32&&this.coarse.set(n,t.value);let r=[];for(let[e,i]of Object.entries(this.bindings)){if(i.kind!==t.kind||i.channel!==t.channel)continue;let a=i.kind===`cc`&&i.bits===14;if(t.number!==i.number+(a?32:0))continue;if(i.button===`press`){t.value>0&&r.push([e,`press`]);continue}if(i.button===`state`){r.push([e,t.value>0===i.invert?0:1]);continue}let[o,s]=e.split(`@`);if(s!==void 0){(i.value===void 0?t.value>0:t.value===i.value)&&r.push([o,Number(s)]);continue}let c=t.value;if(a){let e=this.coarse.get(n-32);if(e===void 0)continue;c=e<<7|t.value}let l=rn(c,i.kind===`pitch`?14:i.bits);i.invert&&(l=1-l),i.center&&(l=Math.abs(l-.5)*2),r.push([e,i.from+(i.to-i.from)*l])}return r}},on=e=>`${e.kind===`note`?`Note`:e.kind===`cc`?`CC`:e.kind} ${e.number}, kanał MIDI ${e.channel}`,sn={"mic-off":`mic@0`,"mic-on":`mic@1`,"mic-talkover":`mic@2`},cn=[`reverb`,`echo`,`trans`,`phaser`,`flanger`],ln=[`1`,`2`,`3`,`4`,`master`,`mic`,`sampler`],un=e=>{let t=cn.indexOf(e.replace(/^fx-/,``)),n=ln.indexOf(e.replace(/^fx-ch-/,``));return e.startsWith(`fx-ch-`)?`fx-target@${n}`:e.startsWith(`fx-`)&&t>=0?`fx-select@${t}`:void 0},dn={a:`0`,thru:`0.5`,b:`1`};function er(e){if(!en(e)||!en(e.controls))throw Error(`To nie jest raport z testu sprzętu.`);if(e.demo)throw Error(`To raport z trybu demo. Numery są w nim zmyślone.`);let t={};for(let[n,r]of Object.entries(e.controls)){if(!en(r)||r.status!==`ok`||r.duplicateOf||!en(r.message))continue;let e=sn[n]??un(n)??n.replace(/-hi$/,`-high`).replace(/-assign-(a|b|thru)$/,(e,t)=>`-assign@${dn[t]}`),i=r.message;t[e]={kind:i.kind,channel:i.channel,number:i.number,bits:i.bits,invert:!1,center:!1,from:0,to:1,...e.includes(`@`)&&i.kind===`cc`?{value:i.last}:{},...ut(e)?{button:r.behaviour===`toggle`?`state`:`press`}:{}}}return nn(t)}var tr=500,nr=.25,rr={ambient:new Set,known:new Map},ir=class{target;events=[];constructor(e){this.target=e}receive(e){this.events.push(e),this.events.length>2e3&&this.events.splice(0,1e3)}result(e){let t=this.events.at(-1);if(!t||e-t.t<tr)return null;let n=this.target.includes(`@`),r=ut(this.target),{best:i}=function(e,t,n){let r=function(e){let t=new Map,n=new Map;e.forEach((e,r)=>{let i=_(e.data);if(!i)return;let a={port:e.port,kind:i.kind,channel:i.channel,number:i.number,bits:i.kind===`pitch`?14:7,min:0,max:0,last:0,count:0},o=b(a),s=t.get(o);if(s||t.set(o,s={cand:a,points:[]}),s.points.push({t:e.t,v:i.value}),i.kind===`cc`){let e=n.get(o)??[];e.push({t:r,v:i.value}),n.set(o,e)}});for(let[e,r]of[...t]){if(r.cand.kind!==`cc`||r.cand.number>31)continue;let i=b({...r.cand,number:r.cand.number+32}),a=t.get(i);if(!a||a.points.length<r.points.length/2)continue;let o=n.get(e),s=n.get(i).flatMap((e,t)=>{let n=o.findLast(t=>t.t<e.t);return n?[{t:a.points[t].t,v:n.v<<7|e.v}]:[]});s.length&&(r.cand.bits=14,r.points=s,t.delete(i))}for(let{cand:e,points:n}of t.values()){let t=n.map(e=>e.v);e.min=Math.min(...t),e.max=Math.max(...t),e.last=t.at(-1),e.count=t.length}return[...t.values()]}(t).filter(e=>!n.ambient.has(b(e.cand))),i={best:null,candidates:r.map(e=>e.cand),behaviour:null,duplicateOf:null};if(e===`selector`){let e=function(e){let t=(e,t)=>e.points.findLast(n=>!t||e.cand.kind!==`note`||n.v>0)?.t??-1,n=e.filter(e=>t(e,!0)>=0);return(n.length?n:e).reduce((e,r)=>!e||t(r,n.length>0)>=t(e,n.length>0)?r:e,void 0)}(r);return e?{...i,best:e.cand}:i}let a=e===`knob`?r.filter(e=>e.cand.kind!==`note`).sort((e,t)=>x(t.cand)-x(e.cand)):r.filter(e=>!(e.cand.kind!==`note`&&new Set(e.points.map(e=>e.v)).size>3)&&S(e)>0).sort((e,t)=>S(t)-S(e)),o=a.filter(e=>!(e=>n.known.has(b(e.cand)))(e)),s=o[0]??a[0];return s?{best:s.cand,candidates:[s,...r.filter(e=>e!==s)].map(e=>e.cand),behaviour:e===`button`?function(e,t){let n=S(e),r=e.points.length-n;if(n>=2)return r===0?`press-only`:`momentary`;if(t.find(t=>t!==e&&t.cand.port===e.cand.port&&S(t)===1))return`separate`;let[i,a]=e.points;return i&&a&&i.v>0&&a.v===0&&a.t-i.t>=y?`toggle`:`unclear`}(s,o):null,duplicateOf:o.length?null:n.known.get(b(s.cand))??null}:i}(n?`selector`:r?`button`:`knob`,this.events,rr);return!i||!n&&!r&&(i.max-i.min)/(i.bits===14?16383:127)<nr?null:{kind:i.kind,channel:i.channel,number:i.number,bits:i.bits,invert:!1,center:!1,from:0,to:1,...n&&i.kind===`cc`?{value:i.last}:{},...r?{button:`press`}:{}}}},ar=.05,or=.045,sr=.4,cr=class{value={low:0,mid:0,high:0,filter:0,slam:!1,layers:[1,1,1],returned:!1,tension:0,calm:0,drop:0,dropAge:9};recentLow=0;drums=1;update(e,t,n={tension:0,calm:0,drop:!1}){let r=this.value,i=1-Math.exp(-t/ar);for(let t of[`low`,`mid`,`high`,`filter`])r[t]+=(e[t]-r[t])*i;this.recentLow=Math.max(e.low,this.recentLow-t/sr),r.slam=e.low<.15&&this.recentLow>.5,r.slam&&(this.recentLow=0),r.tension=n.tension,r.calm=n.calm,r.dropAge=n.drop?0:Math.min(9,r.dropAge+t),r.drop=n.drop?1:r.drop<.005?0:r.drop*Math.exp(-t/.55),n.drop&&(r.slam=!0);let{stems:a}=e,o=1-Math.exp(-t/or);return[a.drums,a.vocal,a.inst].forEach((e,t)=>{r.layers[t]+=(e-r.layers[t])*o}),r.returned=this.drums<.3&&a.drums>.6,this.drums=a.drums,r}},lr=8,ur=.15,dr=(e,t,n,r)=>e+(t-e)*(1-Math.exp(-n/r)),ei=class{section=`play`;tension=0;calm=0;depth=.14;hold=4;bassNow=0;bassUsual=0;low=0;lock=0;since=0;hand=null;handAgo=9;lastHand=`swap`;busy=0;busyThen=0;heard=0;quiet=9;forced=!1;force(){this.forced=!0}update(e,t,n,r,i){this.since+=r,this.lock=Math.max(0,this.lock-r),this.bassNow=Math.max(e.bass,dr(this.bassNow,e.bass,r,i*.9)),this.quiet=Math.max(e.bass,e.mid,e.high)>ur?0:this.quiet+r;let a=this.quiet<1.5;this.busy=dr(this.busy,e.high*.7+e.mid*.3+(t?.02:0),r,.8);let o=this.bassUsual-this.bassNow>this.depth,s=n.channels.reduce((e,t)=>e+t,0),c=n.low>.35||n.filter>.35||s<.05?`swap`:n.stems.drums<.5*Math.min(1,s)||n.stems.inst<.5*Math.min(1,s)?`stem`:null;c?(this.lastHand=c,this.handAgo=0):this.handAgo+=r;let l=null;this.forced?(this.forced=!1,l=this.go(`drop`)):a?this.section===`play`||this.section===`drop`?(o?(this.low<1&&this.handAgo<.6&&(this.hand=this.lastHand),this.low+=r,!this.hand&&this.low>this.hold&&this.lock===0&&(l=this.go(`break`))):(this.hand&&this.low>.3&&(l=this.hand),this.low=0,this.hand=null,this.heard+=r,c||(this.bassUsual=this.heard<2?Math.max(this.bassUsual,this.bassNow):dr(this.bassUsual,this.bassNow,r,8))),this.section===`drop`&&this.since>lr&&(this.section=`play`)):(this.low=o?this.low+r:0,o?this.section===`break`&&this.since>1.5&&this.busy-this.busyThen>.045?l=this.go(`build`):this.section===`break`&&(this.busyThen=Math.min(this.busyThen,this.busy)):l=this.go(`drop`),this.since>90&&(this.section=`play`)):(this.low=0,this.hand=null,this.section!==`drop`&&(this.section=`play`));let u=this.section===`build`?.35+.65*Math.min(1,this.since/12):0;return this.tension=dr(this.tension,u,r,this.section===`build`?.6:.12),this.calm=dr(this.calm,this.section===`break`?1:this.section===`build`?.6:0,r,this.section===`break`?2:.3),l}go(e){return this.section=e,this.since=0,e===`break`&&(this.busyThen=this.busy),e===`drop`&&(this.lock=lr,this.low=0,this.hand=null),e}},ti=[`variant`,`height`,`thickness`,`glow`,`position`,`dim`],ni=`dj-visuals-presets`,ri=e=>Object.fromEntries(ti.map(t=>[t,e[t]])),ii=e=>I.find(t=>t.id===e).params.map(e=>e.id),ai=(e,t,n,r=0)=>({name:e,effect:t,auto:r,mic:ri(R.mic),params:{...Object.fromEntries(ii(t).map(e=>[e,R.params[e]])),...n}}),oi=[ai(`House`,`fluid`,{palette:0,visible:.4,motion:1.1,swirl:.4,fade:.35,viscosity:.35},32),ai(`Deep`,`fluid`,{palette:1,visible:.2,motion:.7,swirl:.2,fade:.15,viscosity:.7}),ai(`Neonowy wir`,`fluid`,{palette:2,visible:.6,motion:1.6,swirl:.9,fade:.55,viscosity:.1}),ai(`Ognisko`,`fire`,{visible:.3,"fire-height":.45,"fire-turbulence":.35}),ai(`Piekło`,`fire`,{visible:.55,"fire-motion":1.7,"fire-height":.95,"fire-turbulence":.9,"fire-sparks":1}),ai(`Ściana kopii`,`grid`,{palette:3,visible:.7,"grid-layout":3,"grid-step":0,"grid-random":.5}),ai(`Smugi w rytmie`,`trails`,{palette:0,visible:.6,"trail-step":1,"trail-length":.8,"trail-blur":.65,"trail-drift":.6}),ai(`Duchy drzew`,`gods`,{"god-count":3,"god-trip":.7,"god-leaves":.8})],si=(e,t)=>({...e,preset:t.name,style:t.style??e.style,lines:t.lines??e.lines,effect:t.effect,auto:t.auto,mic:{...e.mic,...t.mic},params:{...e.params,...t.params}}),ci=new Set(ae.map(e=>e.id));function li(e){if(!e||typeof e!=`object`)return null;let t=e,n=typeof t.name==`string`?t.name.trim().slice(0,40):``;if(!n||!I.some(e=>e.id===t.effect))return null;let r=`style`in t?ce({style:t.style,lines:t.lines}):null,i=ce({effect:t.effect,auto:t.auto,mic:t.mic,params:t.params}),a=Object.keys(t.params&&typeof t.params==`object`?t.params:{}).filter(e=>ci.has(e));return{name:n,effect:i.effect,auto:i.auto,mic:ri(i.mic),...r&&{style:r.style,lines:r.lines},params:Object.fromEntries(a.map(e=>[e,i.params[e]]))}}var ui=e=>JSON.stringify({app:`dj-visuals`,presets:e},null,2);function di(e){let t;try{t=JSON.parse(e)}catch{throw Error(`To nie jest plik z presetami.`)}let n=t?.presets,r=(Array.isArray(n)?n:[]).map(li).filter(e=>e!==null);if(!r.length)throw Error(`W tym pliku nie ma presetów.`);return r}function ea(){try{return di(localStorage.getItem(ni)??``)}catch{return[]}}var ta=()=>{let e=ea();return[...oi.filter(t=>!e.some(e=>e.name===t.name)),...e]},na=15,ra=class{state={on:!1,ready:!1,problem:``,ms:0};fresh=null;worker=null;busy=!1;last=0;set(e){if(e!==this.state.on&&(this.worker?.terminate(),this.worker=this.fresh=null,this.busy=!1,this.state={on:e,ready:!1,problem:``,ms:0},e)){if(location.protocol===`file:`)this.fail(`Wycięcie z tła działa tylko na stronie otwartej z adresu internetowego, nie z pliku na dysku.`);else try{let e=this.worker=new Worker(new URL(`cutout/worker.js`,document.baseURI));e.onerror=()=>this.fail(`Nie udało się wczytać wycięcia z tła. Sprawdź internet i włącz je jeszcze raz.`),e.onmessage=({data:e})=>{e.type===`ready`?this.state.ready=!0:e.type===`failed`?this.fail(`Wycięcie z tła nie działa: ${e.reason}`):(this.busy=!1,this.fresh=e,this.state.ms=this.state.ms?this.state.ms*.9+e.ms*.1:e.ms)}}catch{this.fail(`Ta przeglądarka nie pozwala na wycięcie z tła.`)}}}offer(e,t){if(!this.state.ready||this.busy||t-this.last<(e=>Math.max(1e3/na,e*3))(this.state.ms))return;this.busy=!0,this.last=t;let n=this.worker;createImageBitmap(e,{resizeWidth:256,resizeHeight:144}).then(e=>{n&&n===this.worker?n.postMessage({picture:e,time:Math.round(t)},[e]):e.close()},()=>{this.busy=!1})}take(){let e=this.fresh;return this.fresh=null,e}fail(e){this.worker?.terminate(),this.worker=null,this.state={...this.state,ready:!1,problem:e}}},ia=.9,aa=2,oa=class{from=null;to=null;k=1;waited=0;update(e,t,n){return this.to??=e,this.from?(this.k+=n/ia,this.k>=1&&(this.from=null,this.k=1)):e===this.to?this.waited=0:(t||(this.waited+=n)>aa)&&(this.from=this.to,this.to=e,this.k=this.waited=0),{from:this.from,to:this.to,k:this.k}}},sa=class{kicks=0;restart(){this.kicks=0}update(e,t){return!t||!e||++this.kicks<t*4?!1:(this.kicks=0,!0)}};function q(e,t={},...n){let r=Object.assign(document.createElement(e),t);return r.append(...n.filter(e=>e!==null)),r}var J=(e,t,n=``)=>q(`button`,{textContent:e,onclick:t,className:n,type:`button`});function ca(e,t){let n=e instanceof Error?e.name:``;return(n===`NotAllowedError`||n===`SecurityError`)&&/iPhone|Android/.test(navigator.userAgent)?`Brak zgody na ${t}. Dotknij ikony obok adresu strony, wejdź w ustawienia witryny i zezwól, a potem odśwież stronę.`:n===`NotAllowedError`||n===`SecurityError`?`Brak zgody na ${t}. Kliknij ikonę po lewej stronie adresu w Chrome i zezwól. Sprawdź też Ustawienia systemowe Maca: Prywatność i ochrona, i włącz tam Google Chrome.`:n===`NotFoundError`||n===`OverconstrainedError`?`Nie znaleziono urządzenia (${t}). Sprawdź kabel i spróbuj ponownie.`:n===`NotReadableError`?`Urządzenie jest zajęte przez inny program (${t}).`:`Coś poszło nie tak (${t}): ${e instanceof Error?e.message:String(e)}`}var la=-100,ua={bass:[20,150],mid:[150,2500],high:[2500,12e3]};function da(e){let t=0;for(let n of e)t+=n*n;return t===0?la:Math.max(la,10*Math.log10(t/e.length))}var eo={echoCancellation:!1,noiseSuppression:!1,autoGainControl:!1,channelCount:{ideal:32}};async function to(e){return no(await navigator.mediaDevices.getUserMedia({audio:{...eo,...e?{deviceId:{exact:e}}:{}}}))}async function no(e){let t=e.getAudioTracks()[0],n=t.getSettings(),r=new AudioContext;r.resume();let i=r.createMediaStreamSource(e),a=n.channelCount??i.channelCount,o=r.createChannelSplitter(Math.max(1,a));i.connect(o);let s=()=>{let e=r.createAnalyser();return e.fftSize=2048,e.smoothingTimeConstant=0,e},c=Array.from({length:Math.max(1,a)},(e,t)=>{let n=s();return o.connect(n,t),n}),l=s();i.connect(l);let u=r.createBiquadFilter();u.type=`highpass`,u.frequency.value=150;let d=r.createBiquadFilter();d.type=`lowpass`,d.frequency.value=4e3;let f=s();i.connect(u).connect(d).connect(f);let p=new Float32Array(2048),m=new Float32Array(2048),h=new Float32Array(l.frequencyBinCount);return{info:{label:t.label,sampleRate:r.sampleRate,channelsGranted:a,channelsMax:t.getCapabilities?.().channelCount?.max??null,processingOff:!n.echoCancellation&&!n.noiseSuppression&&!n.autoGainControl},track:t,resume:()=>{r.state!==`running`&&r.resume()},latencyMs:()=>((t.getSettings().latency??0)+r.baseLatency+1024/r.sampleRate)*1e3,levels:()=>c.map(e=>(e.getFloatTimeDomainData(m),da(m))),voice:()=>(f.getFloatTimeDomainData(p),{samples:p,db:da(p)}),bands:()=>(l.getFloatFrequencyData(h),function(e,t){let n=t/2/e.length,r=([t,r])=>{let i=0;for(let a=Math.max(1,Math.ceil(t/n));a<e.length&&a*n<r;a++){let t=e[a];t>la&&(i+=10**(t/10))}return i===0?0:Math.min(1,Math.max(0,(10*Math.log10(i)+70)/70))};return{bass:r(ua.bass),mid:r(ua.mid),high:r(ua.high)}}(h,r.sampleRate)),stop:()=>{t.stop(),r.close()}}}function ro(e){let t=e%24;return t<4?`intro`:t<12?`groove`:t<16?`break`:`drop`}var io=3e3,ao=class{what;kind;preferred;state={ok:!1,label:``,problem:``};wanted=null;run=0;denied=!1;busy=!1;lastTry=0;constructor(e,t,n){this.what=e,this.kind=t,this.preferred=n}async select(e){this.wanted=e,this.denied=!1,await this.connect()}async watch(){this.state.ok||this.denied||this.busy||this.wanted===null||this.wanted===`off`||performance.now()-this.lastTry>io&&await this.connect()}async connect(){let e=++this.run,t=this.wanted;this.busy=!0,this.lastTry=performance.now(),this.close(),this.state={ok:!1,label:``,problem:``};try{if(t===`off`)return;let n=await this.open(t);if(e!==this.run)return n.stop();if(t===``){let t=(await navigator.mediaDevices.enumerateDevices()).find(e=>e.kind===this.kind&&this.preferred.test(e.label));if(e!==this.run)return;if(t&&t.label!==n.label&&(this.close(),n=await this.open(t.deviceId),e!==this.run))return n.stop()}n.addEventListener(`ended`,()=>{e===this.run&&(this.state={ok:!1,label:``,problem:`${this.what}: urządzenie odłączone, czekam na powrót.`})}),this.state={ok:!0,label:t===`demo`?`Demo`:n.label,problem:``}}catch(t){if(e!==this.run)return;this.denied=t instanceof Error&&t.name===`NotAllowedError`,this.state={ok:!1,label:``,problem:ca(t,this.what.toLowerCase())}}finally{e===this.run&&(this.busy=!1)}}},oo=class extends ao{video=Object.assign(document.createElement(`video`),{muted:!0,playsInline:!0});stream=null;changed=0;constructor(){super(`Kamera`,`videoinput`,/iphone|gopro/i)}async open(e){let t=e===`demo`?function(){let e=document.createElement(`canvas`);e.width=1280,e.height=720;let t=e.getContext(`2d`),n=()=>function(e,t){let n=(...t)=>{e.beginPath(),t.forEach(([t,n],r)=>r?e.lineTo(t,n):e.moveTo(t,n)),e.stroke()},r=e.createLinearGradient(0,0,1280,720);r.addColorStop(0,`#3a3633`),r.addColorStop(1,`#1d1b20`),e.fillStyle=r,e.fillRect(0,0,1280,720),e.fillStyle=`#4b433c`,e.fillRect(90,90,210,280),e.fillStyle=`#2b3238`,e.fillRect(1010,130,180,400);let i=.35+.65*Math.max(0,Math.sin(t*.45)),a=640+Math.sin(t*.8)*40,o=250+Math.abs(Math.sin(t*Math.PI*2.07))*16,s=`#d9a37f`;e.lineCap=e.lineJoin=`round`,e.fillStyle=`#37648c`,e.beginPath(),e.roundRect(a-125,o+110,250,460,70),e.fill();for(let r of[-1,1]){let c=t*(r<0?2.1:2.6)+r,l=[a+r*200,o+270-i*70*Math.sin(c)],u=[a+r*(170+110*i*Math.cos(c*.8)),o+300-i*250*Math.max(-.2,Math.sin(c-.5))];e.strokeStyle=`#37648c`,e.lineWidth=62,n([a+r*100,o+160],l),e.strokeStyle=s,e.lineWidth=46,n(l,u),e.fillStyle=s,e.beginPath(),e.arc(...u,36,0,7),e.fill()}e.fillStyle=s,e.fillRect(a-32,o+60,64,70),e.beginPath(),e.ellipse(a,o,74,92,0,0,7),e.fill(),e.fillStyle=`#2a1d18`,e.beginPath(),e.ellipse(a,o-38,82,66,0,Math.PI,0),e.fill(),e.strokeStyle=`#111`,e.lineWidth=16,e.beginPath(),e.arc(a,o-8,90,Math.PI,0),e.stroke(),e.fillStyle=`#111`,e.fillRect(a-108,o-22,32,58),e.fillRect(a+76,o-22,32,58),e.fillStyle=`#16171a`,e.fillRect(250,610,780,110)}(t,performance.now()/1e3);n();let r=setInterval(n,1e3/30),i=e.captureStream(30),a=i.getVideoTracks()[0],o=a.stop.bind(a);return a.stop=()=>{clearInterval(r),o()},i}():await function(e){return navigator.mediaDevices.getUserMedia({video:function(e){let t={width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}};return e===`front`?{...t,facingMode:{ideal:`user`}}:e===`back`?{...t,facingMode:{ideal:`environment`}}:e?{...t,deviceId:{exact:e}}:t}(e)})}(e||null);return this.stream=t,this.video.srcObject=t,this.changed++,this.video.play().catch(()=>{}),t.getVideoTracks()[0]}wake(){this.state.ok&&this.video.paused&&this.video.play().catch(()=>{})}close(){this.stream?.getTracks().forEach(e=>e.stop()),this.stream=null}},so=class extends ao{tap=null;beat=null;monitor=!1;tempo=124;constructor(){super(`Dźwięk`,`audioinput`,/flx10|ddj/i)}async open(e){if(e===`demo`){let e=this.beat=function(){let e=new AudioContext;e.resume();let t=e.createGain();t.gain.value=.7;let n=e.createMediaStreamDestination(),r=e.createGain();r.gain.value=0;let i=(t,n)=>{let r=e.createBiquadFilter();return r.type=t,r.frequency.value=n,r},a={low:i(`lowshelf`,180),mid:i(`peaking`,900),high:i(`highshelf`,3e3)};a.mid.Q.value=.6;let o=i(`lowpass`,2e4),s=i(`highpass`,10);t.connect(a.low).connect(a.mid).connect(a.high).connect(o).connect(s),s.connect(n),s.connect(r).connect(e.destination);let c={drums:e.createGain(),vocal:e.createGain(),inst:e.createGain()};for(let e of Object.values(c))e.connect(t);let l=e.createBuffer(1,e.sampleRate,e.sampleRate),u=l.getChannelData(0);for(let e=0;e<u.length;e++)u[e]=Math.random()*2-1;let d=(t,n,r,i)=>{let a=e.createGain();return a.gain.setValueAtTime(r,n),a.gain.exponentialRampToValueAtTime(1e-4,n+i),a.connect(t),a},f=(t,n,r,i,a,o,s)=>{let c=e.createOscillator();c.type=r,c.frequency.setValueAtTime(i,n),s&&c.frequency.exponentialRampToValueAtTime(s,n+o*.4),c.connect(d(t,n,a,o)),c.start(n),c.stop(n+o)},p=(t,n,r,i)=>{let a=e.createBufferSource();a.buffer=l;let o=e.createBiquadFilter();o.type=`highpass`,o.frequency.value=n,a.connect(o).connect(d(c.drums,t,r,i)),a.start(t,Math.random()*.5),a.stop(t+i)},m=(t,n,r)=>{let a=e.createOscillator();a.type=`sawtooth`,a.frequency.setValueAtTime(n*.97,t),a.frequency.linearRampToValueAtTime(n,t+.08);for(let e of[750,1200]){let n=i(`bandpass`,e);n.Q.value=6,a.connect(n).connect(d(c.vocal,t,.5,r))}a.start(t),a.stop(t+r)},h=0,g=124,_=e.currentTime+.1,v=setInterval(()=>{for(_<e.currentTime&&(_=e.currentTime+.05);_<e.currentTime+.3;){let e=Math.floor(h/16),t=h%16,n=ro(e),r=n===`groove`||n===`drop`;if(r&&t%4==0&&f(c.drums,_,`sine`,140,.9,.32,48),r&&t%4==2&&f(c.inst,_,`triangle`,[55,55,65.4,49][e%4],.4,.2),t%4==2&&p(_,7e3,n===`intro`?.12:.22,.09),n===`drop`&&p(_,9e3,.08,.04),r&&t%8==4&&p(_,1800,.25,.16),t===0||t===6||t===11)for(let t of[1,1.2,1.5])f(c.inst,_,`sawtooth`,[220,220,261.6,196][e%4]*t,.05,.35);if(n!==`intro`&&e%2==0&&(t===0||t===6||t===12)&&m(_,[440,523,392][t/6],.5),n===`break`){let n=(e%24-12+t/16)/4;t%(n>.75?1:n>.5?2:4)==0&&p(_,1200+n*5e3,.05+.25*n,.1)}h++,_+=15/g}},60);return{stream:n.stream,resume:()=>{e.state!==`running`&&e.resume()},setMix:t=>{let n=e.currentTime,r=(e,t)=>e.setTargetAtTime(t,n,.02);r(a.low.gain,-36*t.low),r(a.mid.gain,-26*t.mid),r(a.high.gain,-36*t.high),r(o.frequency,2e4*.008**Math.max(0,-t.filter)),r(s.frequency,10*400**Math.max(0,t.filter));for(let e of[`drums`,`vocal`,`inst`])r(c[e].gain,t.stems[e])},setTempo:e=>{g=e},setMonitor:t=>r.gain.setTargetAtTime(t?.6:0,e.currentTime,.05),stop:()=>{clearInterval(v),e.close()}}}();e.setMonitor(this.monitor),e.setTempo(this.tempo);let t=await no(e.stream);this.tap=t}else this.tap=await to(e||null);return this.tap.track}close(){this.tap?.stop(),this.beat?.stop(),this.tap=this.beat=null}setTempo(e){this.tempo=e,this.beat?.setTempo(e)}resume(){this.tap?.resume(),this.beat?.resume()}setMix(e){this.beat?.setMix(e)}setMonitor(e){this.monitor=e,this.beat?.setMonitor(e)}},co=class extends ao{tap=null;demo=null;constructor(){super(`Mikrofon`,`audioinput`,/$^/)}async open(e){if(e===`demo`){let e=this.demo=function(){let e=new AudioContext;e.resume();let t=e.createMediaStreamDestination(),n=e.createOscillator();n.type=`sawtooth`,n.frequency.value=130;let r=e.createGain();r.gain.value=0;let i=[600,1100,2500].map(t=>{let i=e.createBiquadFilter();return i.type=`bandpass`,i.frequency.value=t,i.Q.value=5,n.connect(i).connect(r),i.frequency});r.connect(t),n.start();let a=e.currentTime,o=setInterval(()=>{let t=(e.currentTime-a)%12,o=t<3?.045:t<7?.25:t<9.5?2.2:0,s=Math.floor(t*4.5),c=t*4.5%1<.7;r.gain.setTargetAtTime(c?o:0,e.currentTime,.02),n.frequency.setTargetAtTime((t<7?125:210)+25*Math.sin(s*2.3),e.currentTime,.04),i[0].setTargetAtTime(500+300*Math.abs(Math.sin(s*1.7)),e.currentTime,.03),i[1].setTargetAtTime(1e3+800*Math.abs(Math.sin(s*2.9)),e.currentTime,.03)},30);return{stream:t.stream,resume:()=>{e.state!==`running`&&e.resume()},stop:()=>{clearInterval(o),e.close()}}}();this.tap=await no(e.stream)}else this.tap=await to(e);return this.tap.track}close(){this.tap?.stop(),this.demo?.stop(),this.tap=this.demo=null}resume(){this.tap?.resume(),this.demo?.resume()}},lo=`
+uniform sampler2D uTex, uMotion;
+uniform float uLines, uCutout;
+float who(vec2 p) { return uCutout > 0.5 ? texture(uTex, p).a : smoothstep(0.15, 0.6, texture(uMotion, p).w); }
+vec3 soft(vec2 p, vec2 r) {
+  return (texture(uTex, p).rgb * 2.0 + texture(uTex, p + vec2(r.x, 0)).rgb + texture(uTex, p - vec2(r.x, 0)).rgb + texture(uTex, p + vec2(0, r.y)).rgb + texture(uTex, p - vec2(0, r.y)).rgb) / 6.0;
+}
+float tone(vec2 p, vec2 r) { return sqrt(luma(soft(p, r))); } // dark clothes get lines too
+float inner(vec2 p, vec2 r) {
+  float a = tone(p + vec2(-r.x, r.y), r), b = tone(p + vec2(0, r.y), r), c = tone(p + r, r);
+  float d = tone(p - vec2(r.x, 0), r), e = tone(p + vec2(r.x, 0), r);
+  float f = tone(p - r, r), g = tone(p - vec2(0, r.y), r), h = tone(p + vec2(r.x, -r.y), r);
+  return smoothstep(0.22, 0.6, length(vec2(c + 2.0 * e + h - a - 2.0 * d - f, a + 2.0 * b + c - f - 2.0 * g - h)));
+}
+float outer(vec2 p, vec2 r) { // the line around the whole figure
+  float lo = 1.0, hi = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float t = float(i) * 0.785398, w = who(p + vec2(cos(t), sin(t)) * r);
+    lo = min(lo, w); hi = max(hi, w);
+  }
+  return smoothstep(0.35, 0.85, hi - lo);
+}
+void main() {
+  vec2 r = uLines * 1.7 / vec2(textureSize(uTex, 0));
+  o = vec4(inner(uv, r), outer(uv, r * 1.8), 0.0, 1.0);
+}`,uo=`
+uniform sampler2D uTex, uMotion, uInk;
+uniform float uStyle, uLines, uCutout, uTime;
+float who(vec2 p) { return uCutout > 0.5 ? texture(uTex, p).a : smoothstep(0.15, 0.6, texture(uMotion, p).w); }
+vec3 soft(vec2 p, vec2 r) {
+  return (texture(uTex, p).rgb * 2.0 + texture(uTex, p + vec2(r.x, 0)).rgb + texture(uTex, p - vec2(r.x, 0)).rgb + texture(uTex, p + vec2(0, r.y)).rgb + texture(uTex, p - vec2(0, r.y)).rgb) / 6.0;
+}
+float tone(vec2 p, vec2 r) { return sqrt(luma(soft(p, r))); } // dark clothes get lines too
+void main() {
+  vec2 px = 1.0 / vec2(textureSize(uTex, 0));
+  vec2 r = px * 1.7 * uLines;
+  float me = who(uv);
+  float room = uCutout > 0.5 ? me : mix(0.3, 1.0, me);
+  vec3 wave = 0.5 + 0.5 * cos(6.28318 * (uv.y * 0.9 + 0.25 * sin(uv.x * 4.0 + uTime * 0.7) - uTime * 0.12 + vec3(0.0, 0.33, 0.67)));
+  vec2 ink = texture(uInk, uv).xy;
+  vec3 c;
+  if (uStyle < 2.5) {
+    float l = max(ink.x * room, ink.y);
+    if (uStyle < 1.5) c = vec3(l);
+    else {
+      float halo = 0.0;
+      for (int i = 0; i < 8; i++) { vec2 d = vec2(cos(float(i) * 0.785), sin(float(i) * 0.785)); halo += texture(uInk, uv + d * r * 3.0).y + 0.7 * texture(uInk, uv + d * r * 7.0).y + 0.4 * texture(uInk, uv + d * r * 12.0).y; }
+      c = mix(wave * 1.2, vec3(1.0), l * 0.35) * l + wave * halo * 0.05;
+    }
+  } else if (uStyle < 3.5) { // flat figure, no face
+    c = me * 0.65 * mix(wave, vec3(1.0), 0.15) * (0.75 + 0.25 * sin(uv.y * 90.0 - uTime * 3.0)) + ink.y * 0.6;
+  } else if (uStyle < 4.5) { // heat camera
+    float h = clamp(tone(uv, px * 7.0) * 1.15, 0.0, 1.0);
+    c = room * mix(mix(vec3(0.05, 0.0, 0.35), vec3(0.75, 0.0, 0.6), smoothstep(0.1, 0.4, h)), mix(vec3(1.0, 0.35, 0.0), vec3(1.0, 1.0, 0.6), smoothstep(0.65, 0.95, h)), smoothstep(0.35, 0.7, h));
+  } else if (uStyle < 5.5) { // poster: three flat colours and lines
+    float h = floor(clamp(tone(uv, px * 4.0), 0.0, 0.99) * 4.0) / 3.0;
+    c = room * mix(wave.brg * 0.25, mix(wave, vec3(1.0), 0.5), h) * (1.0 - 0.9 * ink.x);
+  } else { // dots, bigger where it is brighter
+    float n = 64.0 / sqrt(uLines);
+    vec2 g = vec2(uv.x * 16.0 / 9.0, uv.y) * n, cell = floor(g) + 0.5;
+    vec2 at = vec2(cell.x * 9.0 / 16.0, cell.y) / n;
+    float size = 0.62 * tone(at, px * 3.0) * (uCutout > 0.5 ? who(at) : mix(0.3, 1.0, who(at)));
+    c = mix(wave, vec3(1.0), 0.4) * smoothstep(size, size - 0.16, length(g - cell)) * step(0.08, size);
+  }
+  o = vec4(clamp(c, 0.0, 1.0), 1.0);
+}`,Y=160,es=90,ts=`
+uniform sampler2D uVideo, uPerson;
+uniform vec2 uSource;
+uniform vec4 uCrop; // left, right, top, bottom
+uniform float uAngle, uMirror, uBrightness, uContrast, uCutout;
+void main() {
+  vec2 p = uv - 0.5;
+  if (uMirror > 0.5) p.x = -p.x;
+  p.x *= 16.0 / 9.0;
+  float c = cos(uAngle), s = sin(uAngle);
+  p = mat2(c, -s, s, c) * p;
+  float aspect = uSource.x / uSource.y;
+  vec2 turned = abs(s) > 0.5 ? vec2(1.0, 16.0 / 9.0) : vec2(16.0 / 9.0, 1.0);
+  p /= max(turned.x / aspect, turned.y); // cover the screen
+  p.x /= aspect;
+  vec3 col = texture(uVideo, p + 0.5).rgb;
+  col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0) * uBrightness;
+  vec2 lo = smoothstep(uCrop.xw - 0.02, uCrop.xw + 0.02, uv + step(uCrop.xw, vec2(0.0)));
+  vec2 hi = smoothstep(uCrop.yz - 0.02, uCrop.yz + 0.02, 1.0 - uv + step(uCrop.yz, vec2(0.0)));
+  o = vec4(min(col, 1.0) * lo.x * lo.y * hi.x * hi.y, mix(1.0, texture(uPerson, p + 0.5).r, uCutout));
+}`,ns=`
+uniform sampler2D uNew, uOld;
+void main() {
+  vec2 px = 1.3 / vec2(textureSize(uNew, 0));
+  float m = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) m += texture(uNew, vec2(uv.x, 1.0 - uv.y) + vec2(x, y) * px).r / 9.0;
+  m = smoothstep(0.55, 0.98, m); // a little inside the edge, so no wall shows around the hair
+  float old = texture(uOld, uv).r;
+  o = vec4(mix(old, m, m > old ? 0.75 : 0.5));
+}`,rs=`uniform sampler2D uTex; void main() { vec4 c = texture(uTex, uv); o = vec4(c.rgb * c.a, 1.0); }`,is=`
+uniform sampler2D uTex;
+void main() {
+  vec2 px = 1.0 / vec2(${Y}.0, ${es}.0);
+  vec3 c = vec3(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
+    c += texture(uTex, uv + vec2(x, y) * px * 0.5).rgb;
+  o = vec4(c / 9.0, luma(c / 9.0));
+}`,as=`
+uniform sampler2D uNow, uBefore, uGuess;
+uniform vec2 uSize;
+uniform float uLod, uHasGuess;
+void main() {
+  vec2 px = 1.0 / uSize;
+  vec2 guess = uHasGuess * texture(uGuess, uv).xy; // uv per camera frame
+  float xx = 0.0, yy = 0.0, xy = 0.0, xt = 0.0, yt = 0.0, diff = 0.0;
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+    vec2 q = uv + vec2(i, j) * px;
+    float r = textureLod(uNow, q + vec2(px.x, 0.0), uLod).a;
+    float l = textureLod(uNow, q - vec2(px.x, 0.0), uLod).a;
+    float u = textureLod(uNow, q + vec2(0.0, px.y), uLod).a;
+    float d = textureLod(uNow, q - vec2(0.0, px.y), uLod).a;
+    float gx = (r - l) * 0.5, gy = (u - d) * 0.5;
+    float t = textureLod(uNow, q, uLod).a - textureLod(uBefore, q - guess, uLod).a;
+    xx += gx * gx; yy += gy * gy; xy += gx * gy; xt += gx * t; yt += gy * t;
+    diff += abs(t);
+  }
+  xx += 0.002; yy += 0.002;
+  float det = xx * yy - xy * xy;
+  vec2 v = vec2(xy * yt - yy * xt, xy * xt - xx * yt) / det;
+  v = clamp(v, -3.0, 3.0) * px;
+  o = vec4(guess + v, diff / 25.0, 1.0);
+}`,os=`
+uniform sampler2D uFlow, uOld, uNow, uBefore, uBackground, uCamera;
+uniform float uDt, uCutout;
+void main() {
+  vec4 old = texture(uOld, uv);
+  vec4 now = texture(uNow, uv);
+  float change = abs(now.a - texture(uBefore, uv).a);
+  vec2 flow = texture(uFlow, uv).xy * vec2(16.0 / 9.0, 1.0) / uDt;
+  float speed = length(flow);
+  flow *= min(1.0, 3.0 / max(speed, 0.001));
+  // Sensor noise changes brightness a little everywhere; real motion changes it more.
+  float moving = smoothstep(0.025, 0.09, change) * smoothstep(0.03, 0.25, speed);
+  vec3 diff = abs(now.rgb - texture(uBackground, uv).rgb);
+  float present = max(smoothstep(0.07, 0.22, max(diff.r, max(diff.g, diff.b))), moving);
+  float person = texture(uCamera, uv).a; // people behind the DJ do not count
+  moving *= mix(1.0, smoothstep(0.1, 0.5, person), uCutout);
+  present = mix(present, person, uCutout);
+  float rate = uCutout > 0.5 ? 0.05 : present > old.w ? 0.12 : 0.9;
+  o = vec4(mix(old.xy, flow * moving, 0.55),
+           mix(old.z, moving, moving > old.z ? 0.7 : 0.25),
+           mix(old.w, present, 1.0 - exp(-uDt / rate)));
+}`,ss=`
+uniform sampler2D uOld, uNow, uMotion;
+uniform float uDt, uReset;
+void main() {
+  float still = 1.0 - smoothstep(0.0, 0.2, texture(uMotion, uv).z);
+  o = mix(texture(uOld, uv), texture(uNow, uv), max(uReset, still * (1.0 - exp(-uDt / 25.0))));
+}`,cs=`
+uniform sampler2D uMotion;
+void main() {
+  vec4 m = texture(uMotion, uv);
+  float w = m.w * 0.3 + m.z;
+  o = vec4(uv * w, w, 1.0);
+}`,ls=`
+uniform sampler2D uOld, uWeight;
+uniform float uDt;
+void main() {
+  vec3 w = textureLod(uWeight, vec2(0.5), 6.0).xyz;
+  vec2 old = texture(uOld, vec2(0.5)).xy;
+  if (old == vec2(0.0)) old = vec2(0.5);
+  float trust = smoothstep(0.003, 0.03, w.z);
+  vec2 goal = mix(vec2(0.5), clamp(w.xy / max(w.z, 0.0001), 0.2, 0.8), trust);
+  o = vec4(mix(old, goal, 1.0 - exp(-uDt / 0.5)), 0.0, 1.0);
+}`,us=class{gpu;get camera(){return this.style?this.styled:this.cut?this.alone:this.raw}style=0;styled;ink;time=0;raw;alone;person;mask;cut=!1;video;now;before;coarse;fine;result;background;weight;centerPos;fresh=0;constructor(e){this.gpu=e;let{gl:t}=e;this.raw=e.target(960,540,`byte`),this.styled=e.target(960,540,`byte`),this.ink=e.target(960,540,`byte`),this.alone=e.target(960,540,`byte`),this.person=e.pingPong(256,144),this.now=e.target(Y,es,`half`,!0),this.before=e.target(Y,es,`half`,!0),this.coarse=e.target(Y/4,23),this.fine=e.target(Y,es),this.result=e.pingPong(Y,es),this.background=e.pingPong(Y,es),this.weight=e.target(64,64,`half`,!0),this.centerPos=e.pingPong(1,1);let n=()=>{let e=t.createTexture();t.bindTexture(t.TEXTURE_2D,e);for(let e of[t.TEXTURE_WRAP_S,t.TEXTURE_WRAP_T])t.texParameteri(t.TEXTURE_2D,e,t.CLAMP_TO_EDGE);for(let e of[t.TEXTURE_MIN_FILTER,t.TEXTURE_MAG_FILTER])t.texParameteri(t.TEXTURE_2D,e,t.LINEAR);return e};this.video=n(),this.mask=n()}get motion(){return this.result.read}get center(){return this.centerPos.read}sourceChanged(){this.fresh=0}setPerson(e){if(!e){this.cut=!1;return}let{gl:t}=this.gpu;t.bindTexture(t.TEXTURE_2D,this.mask),t.pixelStorei(t.UNPACK_ALIGNMENT,1),t.texImage2D(t.TEXTURE_2D,0,t.R8,e.width,e.height,0,t.RED,t.UNSIGNED_BYTE,e.data),t.pixelStorei(t.UNPACK_ALIGNMENT,4),this.gpu.draw(ns,this.person.write,{uNew:this.mask,uOld:this.person.read}),this.person.swap(),this.cut=!0}update(e,t,n){this.analyse(e,t,n),this.time+=n,this.style=t.style,t.style&&(this.gpu.draw(lo,this.ink,{uTex:this.raw,uMotion:this.motion,uLines:t.lines,uCutout:+!!this.cut}),this.gpu.draw(uo,this.styled,{uTex:this.raw,uInk:this.ink,uMotion:this.motion,uStyle:t.style,uLines:t.lines,uCutout:+!!this.cut,uTime:this.time}))}analyse(e,t,n){let{gpu:r}=this,{gl:i}=r;i.pixelStorei(i.UNPACK_FLIP_Y_WEBGL,!0),i.bindTexture(i.TEXTURE_2D,this.video),i.texImage2D(i.TEXTURE_2D,0,i.RGBA8,i.RGBA,i.UNSIGNED_BYTE,e),i.pixelStorei(i.UNPACK_FLIP_Y_WEBGL,!1),r.draw(ts,this.raw,{uVideo:this.video,uPerson:this.person.read,uCutout:+!!this.cut,uSource:[e.videoWidth,e.videoHeight],uCrop:[t.crop.left,t.crop.right,t.crop.top,t.crop.bottom],uAngle:t.rotate*Math.PI/180,uMirror:+!!t.mirror,uBrightness:t.brightness,uContrast:t.contrast}),this.cut&&r.draw(rs,this.alone,{uTex:this.raw}),[this.now,this.before]=[this.before,this.now],r.draw(is,this.now,{uTex:this.raw}),r.mipmap(this.now),this.fresh++===0?(r.draw(ss,this.background.write,{uOld:this.background.read,uNow:this.now,uMotion:this.result.read,uDt:n,uReset:1}),this.background.swap()):(r.draw(as,this.coarse,{uNow:this.now,uBefore:this.before,uGuess:this.fine,uSize:[Y/4,es/4],uLod:2,uHasGuess:0}),r.draw(as,this.fine,{uNow:this.now,uBefore:this.before,uGuess:this.coarse,uSize:[Y,es],uLod:0,uHasGuess:1}),r.draw(os,this.result.write,{uFlow:this.fine,uOld:this.result.read,uNow:this.now,uBefore:this.before,uBackground:this.background.read,uCamera:this.raw,uCutout:+!!this.cut,uDt:n}),this.result.swap(),r.draw(ss,this.background.write,{uOld:this.background.read,uNow:this.now,uMotion:this.result.read,uDt:n,uReset:0}),this.background.swap(),r.draw(cs,this.weight,{uMotion:this.result.read}),r.mipmap(this.weight),r.draw(ls,this.centerPos.write,{uOld:this.centerPos.read,uWeight:this.weight,uDt:n}),this.centerPos.swap())}still(){let{gl:e}=this.gpu;e.bindFramebuffer(e.FRAMEBUFFER,this.result.read.fbo),e.clearColor(0,0,0,0),e.clear(e.COLOR_BUFFER_BIT)}dispose(){this.gpu.gl.deleteTexture(this.video),this.gpu.gl.deleteTexture(this.mask)}},ds=[[`#5b2a86`,`#ef7d57`,`#f3a712`,`#ffd9a0`],[`#0b4f6c`,`#01a7a7`,`#5ce1c6`,`#d8fff2`],[`#3a0ca3`,`#b5179e`,`#4cc9f0`,`#e3d0ff`],[`#0f5132`,`#1fa36b`,`#d9a521`,`#fff0b8`],[`#1b2a49`,`#3f72af`,`#9cc9e8`,`#ffffff`]],ec=e=>[1,3,5].map(t=>(parseInt(e.slice(t,t+2),16)/255)**1.6);function tc(e,t,n,r,i){if(!r.some(e=>e>0))return;let a=1-Math.exp(-i/.35);for(let i=0;i<12;i++){let o=0;r.forEach((e,r)=>{o+=e*t[(Math.round(n)+r)%t.length][i]}),e[i]+=(o-e[i])*a}}var nc=e=>e.map(e=>new Float32Array(e.flatMap(ec))),X=nc(ds),Z=`const vec2 A = vec2(16.0 / 9.0, 1.0);
+`,rc=`
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); // smooth enough for its slope to have no seams
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+vec2 curlNoise(vec2 p) {
+  const float e = 0.15;
+  return vec2(noise(p + vec2(0, e)) - noise(p - vec2(0, e)), noise(p - vec2(e, 0)) - noise(p + vec2(e, 0))) / (2.0 * e);
+}
+`,ic=Z+rc+`
+uniform sampler2D uHeat, uMotion, uCamera;
+uniform vec3 uLayers;
+uniform vec4 uJets; // seconds since the last four kicks
+uniform float uDt, uTime, uSense, uHeight, uCooling, uTurbulence, uBass, uMid, uEnergy, uLow, uBurst;
+float edge(vec2 p) {
+  vec2 px = 2.0 / vec2(textureSize(uCamera, 0));
+  return smoothstep(0.05, 0.3, length(vec2(
+    luma(texture(uCamera, p + vec2(px.x, 0)).rgb) - luma(texture(uCamera, p - vec2(px.x, 0)).rgb),
+    luma(texture(uCamera, p + vec2(0, px.y)).rgb) - luma(texture(uCamera, p - vec2(0, px.y)).rgb))));
+}
+void main() {
+  vec2 p = uv * A;
+  vec3 here = texture(uHeat, uv).xyz;
+  float hot = clamp(max(here.x, max(here.y, here.z)), 0.0, 1.2);
+  float beat = uBass * uLayers.x;
+  float rise = (0.16 + 0.5 * uHeight + 0.35 * beat) * (0.45 + 0.75 * hot);
+  vec2 wind = curlNoise(p * 3.2 - vec2(0.0, uTime * 0.9)) * 0.16 + curlNoise(p * 8.5 - vec2(uTime * 0.2, uTime * 1.9)) * 0.09;
+  vec2 v = vec2(0.0, rise) + wind * (0.25 + 1.5 * uTurbulence);
+  vec2 back = uv - uDt * v / A;
+  vec2 px = 1.0 / vec2(textureSize(uHeat, 0));
+  float soft = min(0.08, uDt * 1.2);
+  vec3 h = (1.0 - 4.0 * soft) * texture(uHeat, back).xyz + soft * (texture(uHeat, back + vec2(px.x, 0)).xyz + texture(uHeat, back - vec2(px.x, 0)).xyz
+         + texture(uHeat, back + vec2(0, px.y)).xyz + texture(uHeat, back - vec2(0, px.y)).xyz);
+
+  // Uneven cooling tears the flames into tongues. Without bass they shrink to a glow.
+  float cool = mix(0.5, 3.2, uCooling) * mix(1.5, 0.7, uHeight) * (1.0 - 0.3 * beat) * (1.0 + 1.2 * uLow);
+  float tear = noise(p * vec2(9.0, 5.0) - vec2(0.0, uTime * 2.4));
+  h *= exp(-uDt * cool * (0.5 + 0.6 * tear));
+  h = max(h - uDt * cool * (0.08 + 0.34 * tear), 0.0);
+
+  // Space: a bed of embers along the floor.
+  float bed = noise(vec2(p.x * 5.0 + uTime * 0.3, uTime * 1.1)) * 0.65 + noise(vec2(p.x * 14.0 - uTime * 0.4, uTime * 2.3)) * 0.35;
+  h.x += uLayers.z * uDt * exp(-uv.y * uv.y * 420.0) * smoothstep(0.22, 0.75, bed) * (1.1 + 1.0 * uEnergy + 2.6 * beat + 0.6 * uMid) * (1.0 - 0.6 * uLow);
+
+  // Human: fast hands catch fire, a still body only glows along its outline.
+  vec4 m = texture(uMotion, uv);
+  float speck = 0.45 + 0.9 * noise(p * 22.0 + uTime * 3.0);
+  h.y += uLayers.y * uDt * speck * (m.z * uSense * (5.0 + 3.0 * beat) + edge(uv) * m.w * (0.9 + 1.2 * beat) + uBurst * m.w * 9.0);
+
+  // Rhythm: a row of jets fires on every kick, the outer ones a moment later.
+  float slot = abs(fract(uv.x * 7.0) - 0.5) / 7.0 * A.x;
+  float far = abs(floor(uv.x * 7.0) - 3.0) * 0.035;
+  float fire = 0.0;
+  for (int i = 0; i < 4; i++) { float t = uJets[i] - far; fire += step(0.0, t) * exp(-t * 11.0); }
+  h.z += uLayers.x * uDt * fire * exp(-slot * slot * 2600.0) * exp(-uv.y * uv.y * 60.0) * 15.0;
+
+  o = vec4(min(h, vec3(1.6)), 1.0);
+}`,ac=Z+rc+`
+uniform sampler2D uHeat, uMotion, uCamera;
+uniform vec3 uPalette[4];
+uniform vec3 uHumanPalette[4];
+uniform vec3 uLayers;
+uniform vec4 uCut; // low, mid, high cut and high-pass amount
+uniform float uTime, uBass, uHigh, uVisible, uSparks, uSlam;
+vec3 ramp(float h, vec3 a, vec3 b, vec3 c, vec3 d) {
+  vec3 col = a * smoothstep(0.0, 0.22, h);
+  col = mix(col, b, smoothstep(0.14, 0.45, h));
+  col = mix(col, c, smoothstep(0.4, 0.8, h));
+  return mix(col, d, smoothstep(0.85, 1.6, h) * 0.8);
+}
+float lines(float h) {
+  float k = h * 7.0;
+  return (1.0 - smoothstep(0.0, 1.6, abs(fract(k) - 0.5) / (fwidth(k) + 0.0001))) * smoothstep(0.04, 0.12, h);
+}
+void main() {
+  float solo = uLayers.y * (1.0 - max(uLayers.x, uLayers.z));
+  float only = uLayers.x * (1.0 - max(uLayers.y, uLayers.z)); // drums alone: nearly colourless
+  // Hot air bends whatever is behind it.
+  vec3 h = texture(uHeat, uv).xyz;
+  // Fine tongues, too small for the simulation.
+  vec2 t = uv * A * vec2(9.0, 4.5) + vec2((noise(uv * A * 4.0 - vec2(0.0, uTime)) - 0.5) * 2.0, -uTime * 3.2);
+  h *= 0.45 + 1.1 * (0.6 * noise(t) + 0.4 * noise(t * 2.3 - vec2(3.0, uTime * 1.5)));
+  float hot = max(h.x, h.y);
+  vec2 q = uv + (vec2(noise(uv * A * 11.0 - vec2(0.0, uTime * 2.2)), noise(uv * A * 11.0 + vec2(7.0, -uTime * 2.2))) - 0.5) * 0.02 * min(hot + 0.25 * uCut.x, 1.0);
+
+  // The DJ: lit by the flames, dark where there is no fire.
+  vec4 m = texture(uMotion, q);
+  vec3 cam = texture(uCamera, q).rgb;
+  float y = luma(cam);
+  vec3 lit = mix(cam, ramp(y * 1.15, uHumanPalette[0], uHumanPalette[1], uHumanPalette[2], uHumanPalette[3]), 0.7) * (0.45 + 0.9 * y + 0.35 * uBass * uLayers.x);
+  lit = mix(lit, uHumanPalette[0] * 0.25, uCut.y);
+  float visible = mix(uVisible, max(uVisible, 0.9), solo);
+  vec3 col = lit * uLayers.y * pow(visible, 0.75) * mix(0.22, 1.3, m.w);
+
+  vec3 back = ramp(h.x, uPalette[0], uPalette[1], uPalette[2], uPalette[3]);
+  vec3 mine = ramp(h.y, uHumanPalette[0], uHumanPalette[1], uHumanPalette[2], uHumanPalette[3]);
+  vec3 jets = ramp(h.z, uPalette[0], uPalette[1], uPalette[2], uPalette[3]);
+  jets = mix(jets, vec3(luma(jets)) * 1.3, only * 0.85);
+  vec3 flames = max(back * (1.0 - 0.65 * m.w * uLayers.y * sqrt(visible)), max(mine, jets)) * 0.85;
+  // High-pass filter: only the outlines of the flames stay.
+  vec3 thin = flames * 0.1 + (lines(h.x) * mix(uPalette[2], vec3(1.0), 0.3) + lines(h.y) * mix(uHumanPalette[2], vec3(1.0), 0.3) + lines(h.z)) * 0.7;
+  flames = mix(flames, thin, uCut.w);
+  col = col * (1.0 - 0.45 * smoothstep(0.3, 1.0, h.y)) + flames;
+
+  // Sparks: three sheets of dots, rising at different speeds.
+  float sparks = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i);
+    vec2 g = uv * A * (15.0 + 7.0 * k);
+    g.y -= uTime * (6.0 + 3.0 * k);
+    g.x += 0.6 * sin(g.y * 0.35 + uTime * 0.8 + k * 2.0);
+    vec2 id = floor(g);
+    float seed = hash(id + k * 17.0);
+    vec2 f = fract(g) - 0.5 - (vec2(hash(id + 3.1), hash(id + 8.7)) - 0.5) * 0.6;
+    sparks += step(1.0 - 0.09 * uSparks, seed) * exp(-dot(f * vec2(1.0, 0.55), f * vec2(1.0, 0.55)) * 260.0) * (0.5 + 0.5 * sin(uTime * 9.0 + seed * 90.0));
+  }
+  col += sparks * mix(uPalette[2], uPalette[3], 0.5) * (0.25 + 2.2 * uHigh) * (1.0 - uCut.z) * (1.0 - 0.75 * uv.y) * max(uLayers.z, 0.6 * uLayers.y) * 1.6;
+  col += uSlam * uHumanPalette[2] * m.w * 0.25;
+  o = vec4(col, 1.0);
+}`,oc=nc([[`#5a1606`,`#d9480f`,`#ff9420`,`#ffe6a8`],[`#0a1f6b`,`#1769ff`,`#4cc9f0`,`#eafcff`],[`#123d0a`,`#4fae0f`,`#c6f432`,`#fbffd6`]]),sc=[[640,360],[480,270],[384,216]],cc=class{gpu;heat;jets=[9,9,9,9];nextJet=0;burst=0;palette=new Float32Array(oc[0]);humanPalette=new Float32Array(oc[0]);init(e){this.gpu=e,this.heat=e.pingPong(...sc[0])}setQuality(e){this.heat=this.gpu.resized(this.heat,...sc[e])}update(e,t){let{audio:n,look:r,params:i,mix:a}=e;this.jets.forEach((e,n)=>{this.jets[n]=Math.min(9,e+t)}),(n.hit||r.slam||r.returned)&&(this.jets[this.nextJet]=0,this.nextJet=(this.nextJet+1)%4),this.burst=r.slam?1:this.burst*Math.exp(-t/.12),tc(this.palette,oc,i[`fire-palette`],a.instFrom,t),tc(this.humanPalette,oc,i[`fire-palette`],a.vocalFrom,t),this.gpu.draw(ic,this.heat.write,{uHeat:this.heat.read,uMotion:e.motion,uCamera:e.camera,uLayers:r.layers,uJets:this.jets,uDt:t,uTime:e.time,uSense:i[`fire-motion`],uHeight:i[`fire-height`],uCooling:i[`fire-cooling`],uTurbulence:i[`fire-turbulence`],uBass:n.bass,uMid:n.mid,uEnergy:n.energy,uLow:r.low,uBurst:this.burst}),this.heat.swap()}render(e,t){let{audio:n,look:r,params:i}=e;this.gpu.draw(ac,t,{uHeat:this.heat.read,uMotion:e.motion,uCamera:e.camera,uPalette:this.palette,uHumanPalette:this.humanPalette,uLayers:r.layers,uCut:[r.low,r.mid,r.high,Math.max(0,r.filter)],uTime:e.time,uBass:n.bass,uHigh:n.high,uVisible:i.visible,uSparks:i[`fire-sparks`],uSlam:this.burst})}dispose(){this.gpu.free(this.heat.read,this.heat.write)}},lc=Z+rc+`
+uniform sampler2D uVel, uMotion, uCenter;
+uniform float uDt, uTime, uStrength, uViscosity, uBass, uMid, uHigh, uSwirl, uSpace, uRhythm, uLow, uSlam;
+void main() {
+  vec2 back = uv - uDt * texture(uVel, uv).xy / A;
+  vec2 v = texture(uVel, back).xy;
+  vec2 px = 1.0 / vec2(textureSize(uVel, 0));
+  vec2 around = 0.25 * (texture(uVel, back + vec2(px.x, 0)).xy + texture(uVel, back - vec2(px.x, 0)).xy
+                      + texture(uVel, back + vec2(0, px.y)).xy + texture(uVel, back - vec2(0, px.y)).xy);
+  v = mix(v, around, uViscosity * 0.85);
+  v *= exp(-uDt * (0.25 + 3.0 * uViscosity));
+
+  vec4 m = texture(uMotion, uv);
+  v = mix(v, m.xy * 1.3 * uStrength, min(1.0, m.z * uStrength) * (1.0 - exp(-uDt * 14.0)));
+
+  // Slow currents keep the picture alive when nobody moves.
+  vec2 p = uv * A;
+  v += uSpace * uDt * curlNoise(p * 1.6 + vec2(uTime * 0.05, -uTime * 0.03)) * (0.25 + 0.7 * uMid);
+  v += uSpace * uDt * curlNoise(p * 8.0 - uTime * 0.4) * uHigh * (0.15 + 0.8 * uSwirl);
+
+  // Bass pushes outwards from the DJ.
+  vec2 d = (uv - texture(uCenter, vec2(0.5)).xy) * A;
+  float r = length(d);
+  v += uRhythm * uDt * uBass * uBass * 9.0 * d / (r + 0.08) * exp(-r * r * 7.0);
+
+  // Bass cut: weight is gone, everything floats up. Bass back: it drops and gathers.
+  v.y += uDt * uLow * (0.5 + 2.5 * m.w);
+  v -= uDt * uSlam * (d * 9.0 * exp(-r * r * 3.0) + vec2(0.0, 5.0) * exp(-r * r * 4.0));
+
+  vec2 wall = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - uv);
+  o = vec4(clamp(v, -4.0, 4.0) * wall.x * wall.y, 0.0, 1.0);
+}`,uc=`
+uniform sampler2D uVel;
+void main() {
+  vec2 px = 1.0 / vec2(textureSize(uVel, 0));
+  float c = texture(uVel, uv + vec2(px.x, 0)).y - texture(uVel, uv - vec2(px.x, 0)).y
+          - texture(uVel, uv + vec2(0, px.y)).x + texture(uVel, uv - vec2(0, px.y)).x;
+  o = vec4(c * 0.5, 0.0, 0.0, 1.0);
+}`,dc=`
+uniform sampler2D uVel, uCurl;
+uniform float uDt, uAmount;
+void main() {
+  vec2 px = 1.0 / vec2(textureSize(uCurl, 0));
+  float l = abs(texture(uCurl, uv - vec2(px.x, 0)).x), r = abs(texture(uCurl, uv + vec2(px.x, 0)).x);
+  float d = abs(texture(uCurl, uv - vec2(0, px.y)).x), u = abs(texture(uCurl, uv + vec2(0, px.y)).x);
+  vec2 g = vec2(r - l, u - d);
+  g /= length(g) + 0.0001;
+  o = vec4(texture(uVel, uv).xy + vec2(g.y, -g.x) * texture(uCurl, uv).x * uAmount * uDt, 0.0, 1.0);
+}`,el=`
+uniform sampler2D uVel;
+void main() {
+  vec2 px = 1.0 / vec2(textureSize(uVel, 0));
+  o = vec4(0.5 * (texture(uVel, uv + vec2(px.x, 0)).x - texture(uVel, uv - vec2(px.x, 0)).x
+                + texture(uVel, uv + vec2(0, px.y)).y - texture(uVel, uv - vec2(0, px.y)).y), 0.0, 0.0, 1.0);
+}`,tl=`
+uniform sampler2D uPressure, uDivergence;
+void main() {
+  vec2 px = 1.0 / vec2(textureSize(uPressure, 0));
+  float s = texture(uPressure, uv + vec2(px.x, 0)).x + texture(uPressure, uv - vec2(px.x, 0)).x
+          + texture(uPressure, uv + vec2(0, px.y)).x + texture(uPressure, uv - vec2(0, px.y)).x;
+  o = vec4((s - texture(uDivergence, uv).x) * 0.25, 0.0, 0.0, 1.0);
+}`,nl=`
+uniform sampler2D uVel, uPressure;
+void main() {
+  vec2 px = 1.0 / vec2(textureSize(uPressure, 0));
+  vec2 g = vec2(texture(uPressure, uv + vec2(px.x, 0)).x - texture(uPressure, uv - vec2(px.x, 0)).x,
+                texture(uPressure, uv + vec2(0, px.y)).x - texture(uPressure, uv - vec2(0, px.y)).x);
+  o = vec4(texture(uVel, uv).xy - 0.5 * g, 0.0, 1.0);
+}`,rl=Z+`
+uniform sampler2D uDye, uVel, uMotion, uCamera;
+uniform vec3 uPalette[4];
+uniform vec3 uHumanPalette[4];
+uniform float uDt, uTime, uFade, uBass, uEnergy, uStrength, uHuman, uSpace;
+void main() {
+  vec3 c = texture(uDye, uv - uDt * texture(uVel, uv).xy / A).rgb;
+  c *= exp(-uDt * uFade);
+
+  // Hands pour in paint: the camera colours, pulled towards the palette.
+  vec4 m = texture(uMotion, uv);
+  vec3 cam = texture(uCamera, uv).rgb;
+  float y = luma(cam);
+  vec3 ink = mix(uHumanPalette[1], uHumanPalette[2], smoothstep(0.15, 0.7, y)) * (0.3 + 0.8 * y) + cam * 0.25;
+  c += uHuman * ink * uDt * uStrength * (m.z * 3.0 + m.w * 0.25) * (0.6 + uBass);
+
+  // Wandering sources feed the background with colour.
+  for (int i = 0; i < 4; i++) {
+    float k = float(i), t = uTime * (0.11 + 0.023 * k) + k * 1.7;
+    vec2 at = vec2(0.5 + 0.42 * sin(t * 1.3 + k), 0.5 + 0.38 * cos(t + k * 2.1));
+    vec2 d = (uv - at) * A;
+    float g = exp(-dot(d, d) * 45.0);
+    c += uSpace * uPalette[i == 3 ? 1 : i] * g * uDt * (0.9 + 0.8 * uEnergy + 4.0 * uBass);
+  }
+  o = vec4(min(c, vec3(3.0)), 1.0);
+}`,il=Z+rc+`
+uniform sampler2D uDye, uCamera, uMotion, uCenter;
+uniform vec3 uPalette[4];
+uniform vec3 uHumanPalette[4];
+uniform vec3 uLayers; // rhythm, human, space
+uniform vec4 uRings; // seconds since the last four bass hits
+uniform vec4 uCut; // low, mid, high cut and high-pass amount
+uniform float uBass, uMid, uHigh, uVisible, uTime, uSpread, uTurn;
+
+vec3 spaceLayer(vec2 p) {
+  vec2 px = 1.5 / vec2(textureSize(uDye, 0));
+  vec3 c = texture(uDye, p).rgb;
+  float l = luma(texture(uDye, p - vec2(px.x, 0)).rgb), r = luma(texture(uDye, p + vec2(px.x, 0)).rgb);
+  float d = luma(texture(uDye, p - vec2(0, px.y)).rgb), u = luma(texture(uDye, p + vec2(0, px.y)).rgb);
+  vec3 n = normalize(vec3(l - r, d - u, 0.12));
+  float shade = 0.72 + 0.45 * dot(n, normalize(vec3(-0.5, 0.7, 0.6)));
+  float gloss = pow(max(0.0, dot(n, normalize(vec3(-0.35, 0.5, 0.8)))), 40.0) * smoothstep(0.05, 0.5, luma(c));
+  float peak = max(c.r, max(c.g, c.b)) + 0.0001;
+  c *= (1.0 - exp(-peak * 1.6)) / peak; // brightens without shifting the hue
+  vec3 full = c * shade + gloss * mix(uPalette[3], vec3(1.0), 0.4) * (0.08 + 0.4 * uHigh) * (1.0 - uCut.z);
+  // High-pass filter: the body disappears, thin bright contour lines remain.
+  float h = sqrt(peak) * 6.0;
+  float line = 1.0 - smoothstep(0.0, 1.6, abs(fract(h) - 0.5) / (fwidth(h) + 0.0001));
+  vec3 thin = c * 0.12 + line * smoothstep(0.03, 0.12, peak) * mix(c / (max(c.r, max(c.g, c.b)) + 0.001), vec3(1.0), 0.45) * 0.75;
+  return mix(full, thin, uCut.w);
+}
+
+float edges(vec2 p) {
+  vec2 px = 1.6 / vec2(textureSize(uCamera, 0));
+  float x = luma(texture(uCamera, p + vec2(px.x, 0)).rgb) - luma(texture(uCamera, p - vec2(px.x, 0)).rgb);
+  float y = luma(texture(uCamera, p + vec2(0, px.y)).rgb) - luma(texture(uCamera, p - vec2(0, px.y)).rgb);
+  return smoothstep(0.05, 0.35, length(vec2(x, y)));
+}
+
+// Nested hexagons and spokes that grow with the bass and turn a step on every hit.
+float geometry(vec2 d) {
+  float s = sin(uTurn), c = cos(uTurn);
+  vec2 q = abs(mat2(c, -s, s, c) * d);
+  float hex = max(q.x * 0.866 + q.y * 0.5, q.y);
+  float g = 0.0;
+  for (int i = 0; i < 5; i++) {
+    float k = float(i);
+    float size = 0.1 + k * 0.17 + uBass * (0.05 + 0.02 * k);
+    g += smoothstep(0.004 + 0.007 * uBass, 0.0, abs(hex - size) - 0.0015) * (1.0 - 0.14 * k);
+  }
+  float a = atan(d.y, d.x) - uTurn;
+  float spoke = abs(fract(a / 6.28318 * 12.0) - 0.5) / 12.0 * 6.28318 * length(d);
+  g += smoothstep(0.004, 0.0, spoke) * uBass * smoothstep(0.12, 0.5, length(d)) * 0.7;
+  return g;
+}
+
+void main() {
+  float rhythm = uLayers.x, human = uLayers.y, space = uLayers.z;
+  float solo = human * (1.0 - max(rhythm, space)); // acapella
+  float beat = uBass * rhythm;
+  vec2 center = texture(uCenter, vec2(0.5)).xy;
+  vec2 d = (uv - center) * A;
+  float r = length(d);
+  vec2 dir = d / (r + 0.001);
+
+  // Rhythm: every bass hit sends a ripple through everything.
+  float bend = 0.0, line = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float age = uRings[i];
+    float x = r - age * 1.1 - 0.05;
+    float power = exp(-age * 2.6);
+    bend += exp(-x * x * 260.0) * power;
+    line += exp(-x * x * 9000.0) * power;
+  }
+  vec2 p = uv - rhythm * dir / A * bend * 0.045;
+  p = center + (p - center) * (1.0 - 0.04 * beat);
+
+  // Space: after the instrumental returns, colour spreads from the DJ outwards.
+  vec3 col = space * mix(0.3, 1.0, smoothstep(r - 0.3, r, uSpread * 1.6)) * spaceLayer(p);
+
+  // Human: the DJ stands out where the picture differs from the empty room.
+  // Bass cut lifts the figure and lets it dissolve.
+  float smoke = noise(uv * A * 7.0 - vec2(0.0, uTime * 0.9));
+  vec2 q = p + uCut.x * vec2((noise(uv * A * 5.0 + uTime * 0.5) - 0.5) * 0.06, -0.045 - 0.05 * smoke);
+  float here = texture(uMotion, q).w;
+  vec3 cam = texture(uCamera, q).rgb;
+  float y = luma(cam);
+  vec3 toned = mix(cam, mix(uHumanPalette[0] * 0.25, mix(uHumanPalette[2], vec3(1.0), 0.35), smoothstep(0.05, 0.85, y)) * (0.35 + y), 0.6);
+  toned = mix(toned, uHumanPalette[0] * 0.2, uCut.y); // mids cut: no face, no detail
+  float visible = mix(uVisible, max(uVisible, 0.9), solo);
+  float amount = human * pow(visible, 0.75) * mix(mix(0.3, 0.65, max(space, rhythm)), 1.0, here);
+  amount *= mix(1.0, smoothstep(0.3, 0.7, smoke), uCut.x * 0.85) * (1.0 - 0.5 * uCut.y);
+  col = mix(col, toned * 1.25, amount);
+  float glow = edges(q) * mix(0.35 * (1.0 - 0.6 * solo), 1.0, here) * human * (0.15 + visible)
+             * (0.55 + 0.9 * beat + 0.5 * uMid * (1.0 - rhythm)) * (1.0 + 1.3 * uCut.y + 0.8 * solo) * (1.0 - 0.4 * uCut.x);
+  col += glow * mix(uHumanPalette[3], vec3(1.0), 0.25) * 0.8;
+
+  // Drums alone are almost colourless geometry; in a full mix it stays a hint.
+  col += rhythm * geometry(d) * mix(vec3(0.9), uPalette[3], 0.3) * mix(0.6 + 0.4 * uBass, 0.07 + 0.12 * uBass, max(space, human * 0.7));
+  col += rhythm * line * mix(uPalette[3], vec3(1.0), 0.3) * 0.35;
+
+  // Highs: tiny sparks riding on the liquid.
+  vec2 cell = floor(uv * A * 90.0);
+  float seed = hash(cell + floor(uTime * 9.0) * 0.37);
+  vec2 f = fract(uv * A * 90.0) - 0.5;
+  col += step(0.992, seed) * exp(-dot(f, f) * 30.0) * uHigh * space * (1.0 - uCut.z) * smoothstep(0.05, 0.3, luma(col)) * 0.9;
+  o = vec4(col, 1.0);
+}`,al=[{vel:[192,108],dye:[960,540],iterations:20},{vel:[160,90],dye:[640,360],iterations:14},{vel:[128,72],dye:[480,270],iterations:8}],ol=class{gpu;vel;pressure;dye;curl;divergence;level=0;rings=[9,9,9,9];nextRing=0;palette=new Float32Array(X[0]);humanPalette=new Float32Array(X[0]);spread=1;slam=0;turn=0;turnGoal=0;init(e){this.gpu=e;let t=al[0];this.vel=e.pingPong(...t.vel),this.pressure=e.pingPong(...t.vel),this.dye=e.pingPong(...t.dye),this.curl=e.target(...t.vel),this.divergence=e.target(...t.vel),this.level=0}setQuality(e){if(e===this.level)return;this.level=e;let t=al[e],{gpu:n}=this;this.vel=n.resized(this.vel,...t.vel),this.pressure=n.resized(this.pressure,...t.vel),this.dye=n.resized(this.dye,...t.dye),n.free(this.curl,this.divergence),this.curl=n.target(...t.vel),this.divergence=n.target(...t.vel)}update(e,t){let{gpu:n,vel:r,pressure:i,dye:a}=this,{audio:o,params:s,look:c,time:l}=e,u=c.layers;this.rings.forEach((e,n)=>{this.rings[n]=Math.min(9,e+t)}),(o.hit||c.slam||c.returned)&&(this.turnGoal+=Math.PI/12,this.rings[this.nextRing]=0,this.nextRing=(this.nextRing+1)%4),this.turn+=(this.turnGoal-this.turn)*(1-Math.exp(-t/.07)),this.slam=c.slam?1:this.slam*Math.exp(-t/.15),this.spread=u[2]<.05?0:Math.min(1,this.spread+t/.8),tc(this.palette,X,s.palette,e.mix.instFrom,t),tc(this.humanPalette,X,s.palette,e.mix.vocalFrom,t),n.draw(lc,r.write,{uVel:r.read,uMotion:e.motion,uCenter:e.center,uDt:t,uTime:l,uStrength:s.motion,uViscosity:s.viscosity,uSwirl:s.swirl,uBass:o.bass,uMid:o.mid,uHigh:o.high,uRhythm:u[0],uSpace:u[2],uLow:c.low,uSlam:this.slam}),r.swap(),n.draw(uc,this.curl,{uVel:r.read}),n.draw(dc,r.write,{uVel:r.read,uCurl:this.curl,uDt:t,uAmount:s.swirl*22*(1+.6*o.high)}),r.swap(),n.draw(el,this.divergence,{uVel:r.read});for(let e=0;e<al[this.level].iterations;e++)n.draw(tl,i.write,{uPressure:i.read,uDivergence:this.divergence}),i.swap();n.draw(nl,r.write,{uVel:r.read,uPressure:i.read}),r.swap(),n.draw(rl,a.write,{uDye:a.read,uVel:r.read,uMotion:e.motion,uCamera:e.camera,uPalette:this.palette,uHumanPalette:this.humanPalette,uDt:t,uTime:l,uFade:.12+2.2*s.fade**2,uBass:o.bass,uEnergy:o.energy,uStrength:s.motion,uHuman:u[1],uSpace:u[2]}),a.swap()}render(e,t){this.gpu.draw(il,t,{uDye:this.dye.read,uCamera:e.camera,uMotion:e.motion,uCenter:e.center,uPalette:this.palette,uHumanPalette:this.humanPalette,uLayers:e.look.layers,uRings:this.rings,uCut:[e.look.low,e.look.mid,e.look.high,Math.max(0,e.look.filter)],uSpread:this.spread,uTurn:this.turn,uBass:e.audio.bass,uMid:e.audio.mid,uHigh:e.audio.high,uVisible:e.params.visible,uTime:e.time})}dispose(){this.gpu.free(this.vel.read,this.vel.write,this.pressure.read,this.pressure.write,this.dye.read,this.dye.write,this.curl,this.divergence)}},sl=Z+rc+`
+uniform sampler2D uMotion, uCamera;
+uniform vec4 uFace0, uFace1, uFace2, uFace3, uFace4; // xy = place, z = half height, w = seed; z = 0: none
+uniform vec3 uLayers;
+uniform vec4 uCut, uRings;
+uniform vec2 uLook; // where the faces look, relative to the middle of the screen
+uniform float uTime, uFlow, uTrip, uLeaves, uWind, uPalette, uVisible, uBass, uMid, uHigh, uMouth, uSlam;
+
+vec3 pal(float t) {
+  vec3 shift = uPalette < 0.5 ? vec3(0.92, 0.42, 0.12) : uPalette < 1.5 ? vec3(0.1, 0.0, 0.42) : vec3(0.72, 0.38, 0.0);
+  vec3 speed = uPalette < 0.5 ? vec3(1.0) : uPalette < 1.5 ? vec3(0.5, 0.35, 0.5) : vec3(1.0, 1.0, 0.5);
+  vec3 c = 0.5 + 0.5 * cos(6.28318 * (speed * t + shift));
+  if (uPalette > 0.5 && uPalette < 1.5) c *= vec3(0.95, 1.0, 0.4);
+  return c * c;
+}
+float line(float d, float w) { return smoothstep(w, w * 0.35, abs(d)); }
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+// Below zero inside an almond of half width w and half height h.
+float almond(vec2 p, float w, float h) { float x = p.x / w; return max(abs(p.y) - h * (1.0 - x * x), abs(p.x) - w) ; }
+
+vec3 eyeball(vec2 p, vec2 look, float size, float seed, float power) {
+  vec2 q = p - look * size * 0.55;
+  float r = length(q) / size, a = atan(q.y, q.x);
+  float rays = 0.6 + 0.4 * sin(a * 18.0 + sin(r * 9.0 - uFlow * 3.0) * 1.5);
+  vec3 c = mix(vec3(1.0, 0.97, 0.85), pal(seed + 0.55) + 0.25, smoothstep(1.25, 0.85, r)) * 0.9;
+  vec3 iris = pal(seed + r * 0.9 - uFlow * 0.25) * rays * 1.6 + 0.12;
+  c = mix(c, iris, smoothstep(0.98, 0.9, r));
+  c *= 1.0 - 0.85 * line(r - 0.95, 0.09);
+  float pupil = 0.34 + 0.16 * uBass * uLayers.x;
+  c *= smoothstep(pupil - 0.05, pupil + 0.05, r);
+  vec2 g = q - vec2(-0.3, 0.35) * size;
+  return (c + smoothstep(0.22 * size, 0.1 * size, length(g)) * 0.9) * power;
+}
+
+/** rgb = light, a = how much it covers what is behind. */
+vec4 face(vec2 uvp, vec4 f, out float aura) {
+  vec2 p = (uvp - f.xy) * A / f.z;
+  aura = length(p);
+  if (f.z <= 0.0 || aura > 2.1) return vec4(0.0);
+  float s = f.w, t = uFlow + s * 7.0;
+  // It breathes, and the whole head sways like a plant.
+  p.x += 0.05 * sin(uTime * 0.7 + s * 5.0) * (p.y + 1.0) * 0.5;
+  p /= 1.0 + 0.025 * sin(uTime * 1.1 + s * 3.0) + 0.05 * uBass * uLayers.x + 0.1 * uSlam;
+  p += uTrip * 0.022 * vec2(sin(p.y * 7.0 + t * 1.7), cos(p.x * 6.0 - t * 1.3));
+  p.y += uCut.x * 0.05 * sin(uTime * 2.0 + s);
+  vec2 q = vec2(abs(p.x), p.y);
+  float px = fwidth(p.y) * 1.2;
+
+  // Head: broad at the brow, narrow at the chin.
+  float wide = 0.74 - 0.2 * smoothstep(0.1, -1.0, p.y) + 0.03 * sin(p.y * 9.0 + s * 9.0);
+  float head = (length(vec2(p.x / wide, (p.y + 0.02) / 0.98)) - 1.0) * 0.72;
+
+  float blink = smoothstep(0.0, 0.06, abs(fract(uTime * 0.13 + s * 0.71) - 0.5));
+  float open = mix(0.08, 1.0, blink) * (0.85 + 0.35 * uHigh);
+  vec2 e = q - vec2(0.31, 0.16 + 0.04 * sin(s * 20.0));
+  e = mat2(0.97, -0.24, 0.24, 0.97) * e;
+  float eye = almond(e, 0.225, 0.125 * open);
+  vec2 e3 = vec2(p.y - 0.56, p.x);
+  float third = almond(e3, 0.17, 0.095 * mix(1.0, 0.4, step(0.66, fract(s * 3.7))));
+  float gape = 0.05 + 0.2 * uMouth;
+  vec2 m = p - vec2(0.0, -0.5 - 0.05 * uMouth);
+  m.y -= 0.35 * m.x * m.x * (0.6 + sin(s * 11.0));
+  float mouth = almond(m, 0.33 - 0.05 * uMouth, gape);
+  float nose = max(abs(q.x - 0.035 - 0.1 * smoothstep(0.12, -0.17, p.y)) - 0.004, abs(p.y - 0.06) - 0.24);
+  float nostril = length(q - vec2(0.075, -0.17)) - 0.028;
+
+  // Skin: bands of light that flow around the eyes, nose and mouth.
+  float form = smin(smin(eye, mouth, 0.16), smin(third, nose + 0.03, 0.14), 0.16);
+  float warp = noise(q * 3.0 + vec2(0.0, t * 0.3)) * 0.12 * uTrip;
+  float k = (form + warp) * (11.0 + 3.0 * sin(s * 13.0)) - t * 0.55;
+  float band = abs(fract(k) - 0.5) * 2.0;
+  float dots = smoothstep(0.55, 0.2, length(vec2(fract(atan(q.x, p.y - 0.1) * 13.0) - 0.5, (band - 0.5) * 1.3)));
+  float bulge = sqrt(max(0.0, 1.0 - pow(length(vec2(p.x / wide, p.y / 0.98)), 2.0)));
+  vec3 skin = pal(form * 1.6 + s + t * 0.05) * (smoothstep(0.35, 0.75, band) * 0.95 + 0.12)
+            + pal(form * 1.6 + s + 0.4) * dots * 0.55;
+  skin *= 0.3 + 0.85 * bulge;
+  skin *= smoothstep(0.0, 0.05, eye) * 0.75 + 0.25;
+  skin = mix(skin, skin * 0.25 + pal(s + 0.2) * line(fract(k) - 0.5, 0.12) * 0.9, max(uCut.y, uCut.w)); // only outlines remain
+
+  vec3 c = skin;
+  // Brows, lids, nose.
+  float brow = q.y - (0.37 + 0.13 * sin(q.x * 5.2 + 0.2) - 0.12 * uMouth * q.x);
+  float brows = line(brow, 0.045 * smoothstep(0.68, 0.2, q.x)) * step(0.06, q.x) * step(q.x, 0.66);
+  c = mix(c, pal(s + 0.12 + q.x * 0.5) + 0.35, brows);
+  c = mix(c, pal(s + 0.62) * 0.9 + 0.3, smoothstep(px, -px, nose) * 0.9);
+  c = mix(c, vec3(0.0), smoothstep(px, -px, nostril));
+  c = mix(c, pal(s + 0.3) + 0.4, line(eye - 0.022, 0.022));
+  // Cheek spirals.
+  vec2 w = q - vec2(0.45, -0.22);
+  float spiral = fract(log(length(w) + 0.01) * 1.3 + atan(w.y, w.x) / 6.28318 - t * 0.12);
+  c = mix(c, pal(s + 0.8 + length(w) * 2.0) + 0.2, line(spiral - 0.5, 0.2) * smoothstep(0.17, 0.12, length(w)));
+  vec2 look = clamp((uLook - (f.xy - 0.5)) * 1.3, -1.0, 1.0) * vec2(1.0, 0.5);
+  vec2 ep = p - vec2(sign(p.x) * 0.31, 0.16 + 0.04 * sin(s * 20.0));
+  float power = 1.0 + 0.5 * uBass * uLayers.x;
+  c = mix(c, eyeball(ep, look, 0.115, s, power), smoothstep(px, -px, eye));
+  c = mix(c, pal(s + 0.9) + 0.4, line(third - 0.02, 0.02));
+  c = mix(c, eyeball(vec2(p.x, p.y - 0.56), look * 0.7, 0.085, s + 0.4, power * 1.15), smoothstep(px, -px, third));
+  // Mouth: lips, teeth, light from the throat.
+  float lip = mouth - 0.035;
+  c = mix(c, pal(s + 0.02 + m.x * 0.6) + 0.18, smoothstep(0.03, 0.01, abs(lip)));
+  vec3 throat = pal(s - length(m * vec2(1.0, 2.0)) * 2.2 + t * 0.6) * (0.15 + 1.1 * uMouth) * smoothstep(0.35, 0.0, length(m));
+  float teeth = smoothstep(gape * 0.45, gape * 0.65, abs(m.y) / max(1.0 - pow(m.x / 0.33, 2.0), 0.05)) * smoothstep(0.05, 0.16, abs(fract(m.x * 11.0) - 0.5) );
+  c = mix(c, mix(throat, vec3(0.95, 0.92, 0.75), teeth * step(0.25, uMouth) * 0.8), smoothstep(px, -px, mouth));
+  float inside = smoothstep(px, -px, head);
+
+  // Crown of petals behind the head, opening with the drums.
+  float r = length(p - vec2(0.0, 0.08)), a = atan(p.x, p.y - 0.08);
+  float side = smoothstep(2.75, 1.9, abs(a));
+  vec3 crown = vec3(0.0);
+  float cover = 0.0;
+  float beat = uBass * uLayers.x;
+  for (int i = 2; i >= 0; i--) {
+    float n = 9.0 + floor(fract(s * 5.3) * 3.0) * 2.0;
+    float fi = float(i);
+    float reach = (1.0 + 0.17 * fi) * (1.0 + 0.09 * beat + 0.03 * sin(uTime * 0.9 + fi + s * 4.0));
+    float u = a * n / 6.28318 + fi * 0.5;
+    float slot = abs(fract(u) - 0.5) * 2.0;
+    float edge = 0.68 + reach * 0.52 * pow(max(1.0 - slot * slot, 0.0), 0.75) * side + 0.04;
+    float d = r - edge;
+    float within = smoothstep(0.02, -0.01, d);
+    float ribs = abs(fract(d * 7.0 + t * 0.4) - 0.5) * 2.0;
+    vec3 petal = pal(s + 0.25 * fi + d * 0.9 + t * 0.06) * (0.18 + 0.8 * smoothstep(0.4, 0.8, ribs)) * (0.75 - 0.15 * fi);
+    petal += (pal(s + 0.25 * fi + 0.45) + 0.3) * line(d + 0.02, 0.022) + vec3(1.0, 0.95, 0.8) * smoothstep(0.045, 0.02, length(vec2(slot * 0.3, d + 0.1))) ;
+    crown = mix(crown, petal * mix(0.75, 1.25, beat), within);
+    cover = max(cover, within);
+  }
+  crown = mix(crown, crown * 0.3 + pal(s + 0.2) * line(fract(r * 6.0 - t * 0.4) - 0.5, 0.1), uCut.w) * mix(0.55, 1.0, max(uLayers.x, uLayers.y));
+  c = mix(crown, c, inside);
+  c += (pal(s + 0.15) + 0.3) * line(head, 0.022);
+  return vec4(c, max(inside, cover));
+}
+
+/** One leaf, lying along x. Returns light 0..1; edge glows. */
+float leaf(vec2 p, float slim, out float vein) {
+  float x = clamp(p.x, -1.0, 1.0);
+  float w = slim * (1.0 - x * x) * (1.0 - 0.35 * x);
+  float d = abs(p.y) - w;
+  float body = smoothstep(0.03, -0.03, d) * step(abs(p.x), 1.0);
+  float ribs = abs(fract((p.x - abs(p.y) * 0.9) * 4.5) - 0.5);
+  vein = max(smoothstep(0.05, 0.015, abs(p.y)), smoothstep(0.1, 0.03, ribs) * 0.6) * body;
+  return body * (0.35 + 0.65 * smoothstep(-0.12, 0.0, d));
+}
+
+void main() {
+  vec2 motion = texture(uMotion, uv).xy * texture(uMotion, uv).z;
+  vec4 fs[5] = vec4[5](uFace0, uFace1, uFace2, uFace3, uFace4);
+  vec4 front = vec4(0.0);
+  float near = 9.0;
+  for (int i = 0; i < 5; i++) {
+    if (fs[i].z <= 0.0) continue;
+    float aura;
+    vec4 f = face(uv, fs[i], aura);
+    front = mix(front, vec4(f.rgb, 1.0), f.a);
+    near = min(near, aura);
+  }
+
+  // Leaves in three depths. Light runs through them outwards from the faces.
+  vec3 back = vec3(0.0);
+  float pulse = 0.0;
+  for (int i = 0; i < 4; i++) { float x = near - 0.6 - uRings[i] * 2.6; pulse += exp(-x * x * 7.0) * exp(-uRings[i] * 1.6); }
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec2 g = uv * A * (9.0 - 2.4 * fi) + vec2(fi * 3.7, fi * 1.9);
+    g.x += 0.5 * mod(floor(g.y), 2.0);
+    vec2 id = floor(g);
+    float seed = hash(id + fi * 31.0), seed2 = hash(id + 71.0 + fi);
+    if (seed > uLeaves * 0.95) continue;
+    vec2 q = fract(g) - 0.5;
+    float gust = noise(id * 0.22 + vec2(uTime * (0.5 + 1.3 * uWind), fi * 3.0)) - 0.5;
+    float flutter = sin(uTime * (2.0 + 5.0 * uWind) + seed * 40.0);
+    float turn = seed2 * 6.28318 + (gust * 2.6 + flutter * 0.22) * (0.2 + 1.3 * uWind) + 0.5 * uBass * uLayers.x * (seed - 0.4) + (motion.x + motion.y) * 0.9;
+    q -= vec2(gust, abs(gust) * 0.5) * 0.12 * uWind;
+    q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * q / (0.4 + 0.12 * seed2);
+    float vein;
+    float body = leaf(q, 0.36 + 0.12 * seed, vein);
+    // Turning towards the viewer and away again.
+    float facing = 0.45 + 0.55 * sin(uTime * (0.6 + uWind) + seed * 20.0 + gust * 5.0);
+    float glow = noise(id * 0.35 - vec2(uTime * 0.25, uTime * 0.12));
+    vec3 tint = mix(vec3(0.05, 0.5, 0.16), pal(seed * 0.35 + near * 0.35 - uFlow * 0.12), 0.35 + 0.5 * uTrip);
+    vec3 col = 3.2 * tint * (body * (0.2 + 0.75 * facing * glow + 0.35 * uMid) + vein * (0.25 + 0.5 * uHigh * (1.0 - uCut.z)) + body * pulse * 0.9);
+    col = mix(col, tint * vein * 1.3, uCut.w);
+    back = mix(back, col * (0.55 + 0.25 * fi), body * 0.95);
+  }
+  back *= uLayers.z * mix(1.0, 0.45, uLayers.y * smoothstep(2.2, 1.0, near));
+  back *= mix(vec3(1.0), vec3(0.35, 0.6, 1.0), uCut.x * 0.6);
+
+  // Drums alone: rings that open around the empty places.
+  float only = uLayers.x * (1.0 - max(uLayers.y, uLayers.z));
+  back += only * pulse * vec3(0.85) * smoothstep(0.35, 0.0, abs(fract(near * 6.0) - 0.5));
+
+  // The DJ may shimmer between the leaves.
+  float here = texture(uMotion, uv).w;
+  float y = luma(texture(uCamera, uv).rgb);
+  back = mix(back, pal(y * 1.3 + uFlow * 0.1) * (0.2 + 1.3 * y), here * uVisible * uLayers.y);
+
+  float solid = front.a * uLayers.y;
+  o = vec4(mix(back, front.rgb * 1.05, solid), 1.0);
+}`,cl=[0,0,0,0],ll=class{gpu;rings=[9,9,9,9];nextRing=0;flow=0;mouth=0;slam=0;init(e){this.gpu=e}setQuality(){}update({audio:e,look:t,params:n},r){this.rings.forEach((e,t)=>{this.rings[t]=Math.min(9,e+r)}),(e.hit||t.slam||t.returned)&&(this.rings[this.nextRing]=0,this.nextRing=(this.nextRing+1)%4),this.flow+=r*(.15+1.1*n[`god-trip`])*(.5+.7*e.energy+.5*e.bass*t.layers[0]);let i=e.mid*t.layers[1];this.mouth+=(i-this.mouth)*(1-Math.exp(-r/(i>this.mouth?.05:.14))),this.slam=t.slam?1:this.slam*Math.exp(-r/.2)}render({time:e,camera:t,motion:n,audio:r,look:i,params:a,faces:o},s){let c=w(o,a[`god-count`]).map((e,t)=>[e.x,e.y,e.size*a[`god-size`],.13+t*.317]);this.gpu.draw(sl,s,{uMotion:n,uCamera:t,uFace0:c[0]??cl,uFace1:c[1]??cl,uFace2:c[2]??cl,uFace3:c[3]??cl,uFace4:c[4]??cl,uLayers:i.layers,uCut:[i.low,i.mid,i.high,Math.max(0,i.filter)],uRings:this.rings,uLook:[.45*Math.sin(e*.31)+.2*Math.sin(e*.83),.3*Math.sin(e*.23)],uTime:e,uFlow:this.flow,uTrip:a[`god-trip`],uLeaves:a[`god-leaves`],uWind:a[`god-wind`],uPalette:a[`god-palette`],uVisible:a[`god-visible`],uBass:r.bass,uMid:r.mid,uHigh:r.high,uMouth:this.mouth,uSlam:this.slam})}dispose(){}},[ul,dl]=[120,30],eu=`
+uniform sampler2D uCamera, uMotion;
+void main() { o = vec4(texture(uCamera, uv).rgb, texture(uMotion, uv).w); }`,tu=class{gpu;static SECONDS=(ul-2)/dl;stack;times=new Float64Array(ul);head=-1;count=0;constructor(e,t,n){this.gpu=e,this.stack=e.stack(t,n,ul)}record({time:e,camera:t,motion:n}){let r=this.head<0?-1e9:this.times[this.head];e-r>.5&&(this.count=0),e-r<=.9/dl||(this.head=(this.head+1)%ul,this.times[this.head]=e,this.count=Math.min(ul,this.count+1),this.gpu.draw(eu,this.gpu.layer(this.stack,this.head),{uCamera:t,uMotion:n}))}find(e,t){let n=this.head;for(let r=0;r<this.count&&(n=(this.head-r+ul)%ul,!(e-this.times[n]>=t-.5/dl));r++);return n}dispose(){this.gpu.free(this.stack)}};function nu(e,t,n,r){let i=t*n,a=Math.floor(r/i+1e-6)+1;return Array.from({length:e},(e,t)=>t%a*i)}var ru=Z+rc+`
+uniform sampler2DArray uPast;
+uniform vec3 uPalette[4];
+uniform vec3 uHumanPalette[4];
+uniform vec3 uLayers;
+uniform vec4 uCut;
+uniform float uLayer[16]; // which remembered picture every tile shows
+uniform float uAge[16]; // 0 = now, 1 = the oldest shown
+uniform float uDelay[16]; // seconds
+uniform float uN, uActive, uTime, uBass, uMid, uHigh, uVisible, uFade, uGap, uPop;
+
+float edges(vec2 p, float layer) {
+  vec2 px = 1.4 / vec2(textureSize(uPast, 0).xy);
+  return smoothstep(0.06, 0.35, length(vec2(
+    luma(texture(uPast, vec3(p + vec2(px.x, 0), layer)).rgb) - luma(texture(uPast, vec3(p - vec2(px.x, 0), layer)).rgb),
+    luma(texture(uPast, vec3(p + vec2(0, px.y), layer)).rgb) - luma(texture(uPast, vec3(p - vec2(0, px.y), layer)).rgb))));
+}
+vec3 person(vec2 p, int i, float solo, out float here) {
+  float layer = uLayer[i], age = uAge[i];
+  vec4 s = texture(uPast, vec3(p, layer));
+  here = s.a;
+  float y = luma(s.rgb);
+  vec3 tint = mix(uHumanPalette[2], uHumanPalette[1], age);
+  vec3 duo = mix(uHumanPalette[0] * 0.3, mix(tint, vec3(1.0), 0.3 * (1.0 - age)), smoothstep(0.04, 0.8, y)) * (0.4 + 1.1 * y);
+  float natural = mix(uVisible, max(uVisible, 0.8), solo) * (1.0 - age * uFade);
+  vec3 c = mix(duo, s.rgb * 1.15, natural);
+  c = mix(c, uHumanPalette[0] * 0.2, uCut.y);
+  float line = edges(p, layer);
+  c = mix(c, c * 0.1, uCut.w) + line * mix(tint, vec3(1.0), 0.3) * (0.18 + 0.3 * uMid + 0.9 * max(uCut.w, uCut.y)) * mix(0.3, 1.0, here);
+  return c * (1.0 - 0.65 * age * uFade);
+}
+vec3 tile(vec2 f, int i, float lit) {
+  float solo = uLayers.y * (1.0 - max(uLayers.x, uLayers.z));
+  float age = uAge[i], t = uTime - uDelay[i];
+  float here;
+  vec3 me = person(f, i, solo, here);
+  // Space: slow bands of colour, delayed like the picture, so tiles echo even with nobody in them.
+  vec2 p = f * A;
+  float n = noise(p * 1.7 + vec2(t * 0.35, -t * 0.22)) * 0.6 + noise(p * 3.6 - vec2(t * 0.5, t * 0.3)) * 0.4;
+  float band = smoothstep(0.3, 0.75, n);
+  vec3 bg = mix(uPalette[0] * 0.5, mix(uPalette[1], uPalette[2], smoothstep(0.55, 0.85, n)), band) * (0.4 + 0.35 * uMid + 0.35 * lit) * (1.0 - 0.5 * age * uFade);
+  if (uCut.w > 0.01) {
+    float k = n * 9.0;
+    float contour = 1.0 - smoothstep(0.0, 1.6, abs(fract(k) - 0.5) / (fwidth(k) + 0.0001));
+    bg = mix(bg, bg * 0.12 + contour * uPalette[2] * 0.6, uCut.w);
+  }
+  float body = uLayers.y * mix(mix(0.45, 0.28, uLayers.z), 1.0, here);
+  return mix(bg * uLayers.z, me, body);
+}
+void main() {
+  float beat = uBass * uLayers.x;
+  float only = uLayers.x * (1.0 - max(uLayers.y, uLayers.z));
+  // Bass cut: tiles come loose and drift.
+  vec2 at = uv;
+  vec2 id = floor(at * uN);
+  at += uCut.x * (vec2(hash(id + 1.3), hash(id + 5.9)) - 0.5) * 0.05 / uN * vec2(sin(uTime * 1.1 + id.x * 2.0), cos(uTime * 0.9 + id.y * 3.0)) * 2.0;
+  id = clamp(floor(at * uN), vec2(0.0), vec2(uN - 1.0));
+  float row = uN - 1.0 - id.y; // reading order, from the top left
+  int i = int(row * uN + id.x + 0.5);
+  float gap = uGap * 0.12 + 0.02 * uCut.x * uN;
+  vec2 f = (at * uN - id - 0.5) * (1.0 + gap);
+  float lit = 0.0;
+
+  // The tile that gets the kick grows over its neighbours.
+  vec2 a = vec2(mod(uActive, uN), uN - 1.0 - floor(uActive / uN + 0.001));
+  float grow = uN > 1.5 ? 0.34 * beat : 0.0;
+  vec2 g = (at * uN - a - 0.5) / (1.0 + grow) * (1.0 + gap);
+  float shade = 1.0;
+  if (max(abs(g.x), abs(g.y)) < 0.5) { f = g; i = int(uActive + 0.5); lit = beat; }
+  else shade = 1.0 - 0.6 * beat * exp(-max(max(abs(g.x), abs(g.y)) - 0.5, 0.0) * 9.0) * step(1.5, uN);
+  f /= 1.0 + 0.12 * uPop;
+
+  vec3 col = vec3(0.0);
+  float border = max(abs(f.x), abs(f.y));
+  if (border < 0.5) {
+    col = tile(f + 0.5, i, lit);
+    if (uN < 1.5) { // one tile: the echoes trail behind the DJ
+      for (int k = 1; k < 4; k++) {
+        float here;
+        vec3 ghost = person(f + 0.5, k, 0.0, here);
+        col = max(col, ghost * uLayers.y * here * (0.75 - 0.17 * float(k)));
+      }
+    }
+    // Rhythm: frames flash on the kick. Drums alone leave only them.
+    vec2 e = (0.5 - abs(f)) * A / uN;
+    float frame = smoothstep(0.004, 0.0015, min(e.x, e.y));
+    float inner = smoothstep(0.0015, 0.0, abs(min(e.x, e.y) - 0.1 / uN * (0.4 + beat)) - 0.0008);
+    vec3 ink = mix(mix(uPalette[3], vec3(1.0), 0.4), vec3(0.9), only);
+    col += uLayers.x * ink * (frame * (0.12 + 0.75 * lit + 0.2 * only) + inner * (0.5 * lit + only * (0.25 + 0.5 * beat)));
+  }
+  col *= shade;
+  float seed = hash(floor(uv * A * 80.0) + floor(uTime * 8.0) * 0.31);
+  vec2 s = fract(uv * A * 80.0) - 0.5;
+  col += step(0.994, seed) * exp(-dot(s, s) * 26.0) * uHigh * uLayers.z * (1.0 - uCut.z) * uPalette[3] * 0.7;
+  o = vec4(col, 1.0);
+}`,iu=[.25,.5,1,2],au=2,ou=class{gpu;past;side=0;waited=0;active=0;pop=0;beat=.5;order=Array.from({length:16},(e,t)=>t);palette=new Float32Array(X[0]);humanPalette=new Float32Array(X[0]);init(e){this.gpu=e,this.past=new tu(e,480,270)}setQuality(){}update(e,t){let{audio:n,look:r,params:i,mix:a}=e;tc(this.palette,X,i.palette,a.instFrom,t),tc(this.humanPalette,X,i.palette,a.vocalFrom,t),this.beat+=(n.beat-this.beat)*(1-Math.exp(-t/.5)),this.pop=r.slam?1:this.pop*Math.exp(-t/.15),this.past.record(e);let o=i[`grid-layout`]+1;this.side||=o;let s=n.hit||r.returned;if(o===this.side?this.waited=0:(s||(this.waited+=t)>au)&&(this.side=o,this.waited=0,this.active=0),s){let e=this.side**2;if(Math.random()<i[`grid-random`]){let[t,n]=[Math.floor(Math.random()*e),Math.floor(Math.random()*e)];[this.order[t],this.order[n]]=[this.order[n],this.order[t]]}i[`grid-random`]===0&&this.order.sort((e,t)=>e-t),this.active=(this.active+1)%e}}render(e,t){let{audio:n,look:r,params:i,time:a}=e,o=this.side**2,s=nu(16,iu[i[`grid-step`]],this.beat,tu.SECONDS).slice(0,Math.max(4,o)),c=Math.max(...s,.001),l=this.order.slice(0,o).map((e,t,n)=>n.filter(t=>t<e).length),u=Array.from({length:16},(e,t)=>s[(o>1?l[t]:t)??0]??0);this.gpu.draw(ru,t,{uPast:this.past.stack,uPalette:this.palette,uHumanPalette:this.humanPalette,uLayers:r.layers,uCut:[r.low,r.mid,r.high,Math.max(0,r.filter)],uLayer:u.map(e=>this.past.find(a,e)),uAge:u.map(e=>e/c),uDelay:u,uN:this.side,uActive:this.active,uTime:a,uBass:n.bass,uMid:n.mid,uHigh:n.high,uVisible:i.visible,uFade:i[`grid-fade`],uGap:i[`grid-gap`],uPop:this.pop})}dispose(){this.past.dispose()}},su=Z+rc+`
+uniform sampler2DArray uPast;
+uniform sampler2D uTrail, uCenter;
+uniform vec3 uHumanPalette[4];
+uniform float uLayer[6];
+uniform vec4 uRings; // seconds since the last four kicks
+uniform float uDt, uTime, uLength, uBlur, uDrift, uBeatLength, uRhythm, uLow, uDrawn;
+void main() {
+  vec2 center = texture(uCenter, vec2(0.5)).xy;
+  vec2 d = uv - center;
+  // The smear moves outwards and up, like light on smoke.
+  vec2 back = center + d * (1.0 - uDt * 0.22 * uDrift) - vec2(0.0, uDt * (0.03 * uDrift + 0.12 * uLow));
+  vec2 px = (1.0 + 2.0 * uBlur) / vec2(textureSize(uTrail, 0));
+  float soft = min(0.2, uDt * 6.0 * uBlur);
+  vec3 old = (1.0 - soft) * texture(uTrail, back).rgb + soft * 0.25 * (texture(uTrail, back + px).rgb + texture(uTrail, back - px).rgb
+           + texture(uTrail, back + vec2(px.x, -px.y)).rgb + texture(uTrail, back + vec2(-px.x, px.y)).rgb);
+  old *= exp(-uDt / mix(0.12, 0.7, uLength));
+
+  vec3 sum = vec3(0.0);
+  float turn = hash(uv * 731.0) * 6.28318;
+  for (int k = 5; k >= 0; k--) { // the oldest first, newer copies stand in front
+    float n = float(k) + 1.0;
+    // Copies fan out to both sides by turns.
+    float side = (k % 2 == 0 ? 1.0 : -1.0) * ceil(n * 0.5) * 0.17 * uDrift;
+    vec2 p = center + (d - vec2(side, 0.0)) / (1.0 + 0.07 * n * uDrift);
+    float radius = (0.002 + 0.0115 * n * uBlur) * (1.0 - 0.6 * uDrawn); // lines vanish when blurred too much
+    vec3 light = vec3(0.0);
+    float body = 0.0;
+    for (int i = 0; i < 9; i++) {
+      float t = float(i) + 0.5;
+      float a = t * 2.39996 + turn;
+      vec4 s = texture(uPast, vec3(p + radius * sqrt(t / 9.0) * vec2(cos(a), sin(a)) / A, uLayer[k]));
+      float inside = smoothstep(0.15, 0.7, s.a);
+      // A photo becomes a glowing shape. A drawing keeps its lines and nothing in between.
+      light += mix(vec3(0.1 + 0.75 * luma(s.rgb)) * inside, s.rgb * 0.45 + 0.45 * luma(s.rgb), uDrawn);
+      body += mix(inside, min(1.0, luma(s.rgb) * 1.5), uDrawn);
+    }
+    light /= 9.0;
+    body /= 9.0;
+    // Every kick runs through the copies, from the newest to the oldest.
+    float wave = 0.0;
+    for (int j = 0; j < 4; j++) { float x = (uRings[j] / uBeatLength) * 6.0 - n; wave += exp(-x * x * 0.7) * exp(-uRings[j] * 1.5); }
+    vec3 tint = n < 3.5 ? mix(uHumanPalette[2], uHumanPalette[1], (n - 1.0) / 2.5) : mix(uHumanPalette[1], uHumanPalette[0], (n - 3.5) / 3.5);
+    float fade = pow(mix(0.4, 0.93, uLength), n - 1.0);
+    sum = sum * (1.0 - 0.6 * body * fade) + tint * light * fade * (1.15 + 1.1 * wave * uRhythm);
+  }
+  o = vec4(min(max(old, sum), vec3(2.0)), 1.0);
+}`,cu=Z+rc+`
+uniform sampler2D uTrail, uCamera, uMotion, uCenter;
+uniform vec3 uPalette[4];
+uniform vec3 uHumanPalette[4];
+uniform vec3 uLayers;
+uniform vec4 uCut, uRings;
+uniform float uTime, uBass, uMid, uHigh, uVisible, uSlam, uDrawn;
+void main() {
+  float solo = uLayers.y * (1.0 - max(uLayers.x, uLayers.z));
+  float only = uLayers.x * (1.0 - max(uLayers.y, uLayers.z));
+  float beat = uBass * uLayers.x;
+  vec2 center = texture(uCenter, vec2(0.5)).xy;
+  vec2 d = (uv - center) * A;
+
+  // Space: wide, out-of-focus light behind everything.
+  vec2 p = uv * A;
+  float n = noise(p * 1.1 + vec2(uTime * 0.12, -uTime * 0.07)) * 0.65 + noise(p * 2.3 - vec2(uTime * 0.16, uTime * 0.1)) * 0.35;
+  vec3 col = uLayers.z * mix(uPalette[0] * 0.35, mix(uPalette[1], uPalette[2], smoothstep(0.55, 0.85, n)), smoothstep(0.35, 0.85, n))
+           * (0.22 + 0.3 * uMid + 0.3 * beat) * (1.0 - 0.75 * uCut.w);
+
+  // Rhythm: soft frames open from the DJ on every kick.
+  for (int i = 0; i < 4; i++) {
+    float age = uRings[i];
+    vec2 q = abs(d) / vec2(1.5, 1.0);
+    float x = max(q.x, q.y) - 0.12 - age * 0.75;
+    float width = 0.006 + age * 0.06;
+    col += uLayers.x * exp(-x * x / (width * width)) * exp(-age * 2.4) * mix(uPalette[3], vec3(0.95), max(only, 0.3)) * mix(0.16, 0.8, only);
+  }
+
+  vec3 trail = texture(uTrail, uv).rgb;
+  float peak = max(trail.r, max(trail.g, trail.b)) + 0.0001;
+  float h = sqrt(peak) * 7.0;
+  float line = (1.0 - smoothstep(0.0, 1.6, abs(fract(h) - 0.5) / (fwidth(h) + 0.0001))) * smoothstep(0.03, 0.12, peak);
+  trail = mix(trail, trail * 0.12 + line * mix(trail / peak, vec3(1.0), 0.3) * 0.7, uCut.w);
+  col = col * (1.0 - 0.7 * min(peak, 1.0) * uLayers.y) + trail * uLayers.y;
+
+  // The DJ of this very moment stays sharp in front.
+  float here = texture(uMotion, uv).w;
+  vec3 cam = texture(uCamera, uv).rgb;
+  float y = luma(cam);
+  vec3 toned = mix(cam, mix(uHumanPalette[0] * 0.2, mix(uHumanPalette[2], vec3(1.0), 0.45), smoothstep(0.05, 0.85, y)) * (0.35 + y), 0.5) * 1.25;
+  toned = mix(toned, uHumanPalette[0] * 0.2, uCut.y);
+  float visible = mix(uVisible, max(uVisible, 0.9), solo);
+  float show = uLayers.y * pow(visible, 0.6) * mix(0.12, 1.0, smoothstep(0.1, 0.7, here)) * (1.0 - 0.7 * uCut.x);
+  vec3 lines = cam * mix(vec3(1.0), uHumanPalette[2], 0.25) * 1.2 * (1.0 - 0.8 * uCut.y);
+  col = mix(mix(col, toned, show), col * (1.0 - 0.7 * min(1.0, y * 1.5) * show) + lines * sqrt(show), uDrawn); // the smears shine through a drawing
+  col += uSlam * here * uHumanPalette[2] * 0.3;
+  float seed = hash(floor(p * 70.0) + floor(uTime * 8.0) * 0.31);
+  vec2 s = fract(p * 70.0) - 0.5;
+  col += step(0.995, seed) * exp(-dot(s, s) * 24.0) * uHigh * uLayers.z * (1.0 - uCut.z) * uPalette[3] * 0.6;
+  o = vec4(col, 1.0);
+}`,lu=[[800,450],[640,360],[480,270]],uu=[.25,.5,1,2],du=class{gpu;past;trail;rings=[9,9,9,9];nextRing=0;slam=0;beat=.5;palette=new Float32Array(X[0]);humanPalette=new Float32Array(X[0]);init(e){this.gpu=e,this.past=new tu(e,320,180),this.trail=e.pingPong(...lu[0])}setQuality(e){this.trail=this.gpu.resized(this.trail,...lu[e])}update(e,t){let{audio:n,look:r,params:i,mix:a,time:o}=e;tc(this.palette,X,i.palette,a.instFrom,t),tc(this.humanPalette,X,i.palette,a.vocalFrom,t),this.beat+=(n.beat-this.beat)*(1-Math.exp(-t/.5)),this.rings.forEach((e,n)=>{this.rings[n]=Math.min(9,e+t)}),(n.hit||r.slam||r.returned)&&(this.rings[this.nextRing]=0,this.nextRing=(this.nextRing+1)%4),this.slam=r.slam?1:this.slam*Math.exp(-t/.15),this.past.record(e);let s=nu(7,uu[i[`trail-step`]],this.beat,tu.SECONDS).slice(1);this.gpu.draw(su,this.trail.write,{uPast:this.past.stack,uTrail:this.trail.read,uCenter:e.center,uHumanPalette:this.humanPalette,uLayer:s.map(e=>this.past.find(o,e)),uRings:this.rings,uDt:t,uTime:o,uLength:i[`trail-length`],uBlur:i[`trail-blur`],uDrift:i[`trail-drift`],uBeatLength:this.beat,uDrawn:e.drawn,uRhythm:r.layers[0],uLow:r.low}),this.trail.swap()}render(e,t){let{audio:n,look:r,params:i}=e;this.gpu.draw(cu,t,{uTrail:this.trail.read,uCamera:e.camera,uMotion:e.motion,uCenter:e.center,uPalette:this.palette,uHumanPalette:this.humanPalette,uLayers:r.layers,uCut:[r.low,r.mid,r.high,Math.max(0,r.filter)],uRings:this.rings,uTime:e.time,uBass:n.bass,uMid:n.mid,uHigh:n.high,uVisible:i.visible,uDrawn:e.drawn,uSlam:this.slam})}dispose(){this.past.dispose(),this.gpu.free(this.trail.read,this.trail.write)}},ed=`#version 300 es
+out vec2 uv;
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  uv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`,td=`#version 300 es
+precision highp float;
+precision highp sampler2D;
+precision highp sampler2DArray;
+in vec2 uv;
+out vec4 o;
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+`,nd=class{gl;programs=new Map;targets=new Set;vao;constructor(e){if(this.gl=e,!(e.getExtension(`EXT_color_buffer_float`)??e.getExtension(`EXT_color_buffer_half_float`)))throw Error(`Ta karta graficzna nie obsługuje potrzebnych tekstur.`);this.vao=e.createVertexArray(),e.disable(e.DEPTH_TEST),e.disable(e.BLEND)}program(e){let t=this.programs.get(e);if(t)return t;let{gl:n}=this,r=n.createProgram();for(let[t,i]of[[n.VERTEX_SHADER,ed],[n.FRAGMENT_SHADER,td+e]]){let e=n.createShader(t);if(n.shaderSource(e,i),n.compileShader(e),!n.getShaderParameter(e,n.COMPILE_STATUS)&&!n.isContextLost())throw Error(`Shader: ${n.getShaderInfoLog(e)}`);n.attachShader(r,e),n.deleteShader(e)}if(n.linkProgram(r),!n.getProgramParameter(r,n.LINK_STATUS)&&!n.isContextLost())throw Error(`Shader link: ${n.getProgramInfoLog(r)}`);return t={prog:r,locs:new Map},this.programs.set(e,t),t}draw(e,t,n,r=!1){let{gl:i}=this,{prog:a,locs:o}=this.program(e);i.useProgram(a),i.bindVertexArray(this.vao),i.bindFramebuffer(i.FRAMEBUFFER,t?.fbo??null),i.viewport(0,0,t?.width??i.drawingBufferWidth,t?.height??i.drawingBufferHeight);let s=0;for(let e in n){let t=o.get(e);t===void 0&&o.set(e,t=i.getUniformLocation(a,e));let r=n[e];typeof r==`number`?i.uniform1f(t,r):r instanceof Float32Array?i.uniform3fv(t,r):Array.isArray(r)?r.length===2?i.uniform2f(t,r[0],r[1]):r.length===3?i.uniform3f(t,r[0],r[1],r[2]):r.length>4?i.uniform1fv(t,r):i.uniform4f(t,r[0],r[1],r[2],r[3]):(`layers`in r?(i.activeTexture(i.TEXTURE0+s),i.bindTexture(i.TEXTURE_2D_ARRAY,r.tex)):(i.activeTexture(i.TEXTURE0+s),i.bindTexture(i.TEXTURE_2D,`tex`in r?r.tex:r)),i.uniform1i(t,s++))}r&&(i.enable(i.BLEND),i.blendFunc(i.ONE,i.SRC_ALPHA)),i.drawArrays(i.TRIANGLES,0,3),r&&i.disable(i.BLEND)}target(e,t,n=`half`,r=!1){let{gl:i}=this,a=i.createTexture();i.bindTexture(i.TEXTURE_2D,a);let o=r?Math.floor(Math.log2(Math.max(e,t)))+1:1;i.texStorage2D(i.TEXTURE_2D,o,n===`half`?i.RGBA16F:i.RGBA8,e,t),i.texParameteri(i.TEXTURE_2D,i.TEXTURE_MIN_FILTER,r?i.LINEAR_MIPMAP_LINEAR:i.LINEAR),i.texParameteri(i.TEXTURE_2D,i.TEXTURE_MAG_FILTER,i.LINEAR),i.texParameteri(i.TEXTURE_2D,i.TEXTURE_WRAP_S,i.CLAMP_TO_EDGE),i.texParameteri(i.TEXTURE_2D,i.TEXTURE_WRAP_T,i.CLAMP_TO_EDGE);let s=i.createFramebuffer();i.bindFramebuffer(i.FRAMEBUFFER,s),i.framebufferTexture2D(i.FRAMEBUFFER,i.COLOR_ATTACHMENT0,i.TEXTURE_2D,a,0),i.clearColor(0,0,0,0),i.clear(i.COLOR_BUFFER_BIT);let c={tex:a,fbo:s,width:e,height:t};return this.targets.add(c),c}stack(e,t,n){let{gl:r}=this,i=r.createTexture();r.bindTexture(r.TEXTURE_2D_ARRAY,i),r.texStorage3D(r.TEXTURE_2D_ARRAY,1,r.RGBA8,e,t,n);for(let e of[r.TEXTURE_MIN_FILTER,r.TEXTURE_MAG_FILTER])r.texParameteri(r.TEXTURE_2D_ARRAY,e,r.LINEAR);for(let e of[r.TEXTURE_WRAP_S,r.TEXTURE_WRAP_T])r.texParameteri(r.TEXTURE_2D_ARRAY,e,r.CLAMP_TO_EDGE);let a={tex:i,fbo:r.createFramebuffer(),width:e,height:t,layers:n};return this.targets.add(a),a}layer(e,t){let{gl:n}=this;return n.bindFramebuffer(n.FRAMEBUFFER,e.fbo),n.framebufferTextureLayer(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,e.tex,0,t),{tex:e.tex,fbo:e.fbo,width:e.width,height:e.height}}data(e,t){let{gl:n}=this;n.bindTexture(n.TEXTURE_2D,e.tex),n.texSubImage2D(n.TEXTURE_2D,0,0,0,e.width,e.height,n.RGBA,n.FLOAT,t)}pingPong(e,t){let n={width:e,height:t,read:this.target(e,t),write:this.target(e,t),swap(){let e=n.read;n.read=n.write,n.write=e}};return n}resized(e,t,n){if(e.width===t&&e.height===n)return e;let r=this.pingPong(t,n);return this.draw(rd,r.read,{uTex:e.read}),this.free(e.read,e.write),r}mipmap(e){this.gl.bindTexture(this.gl.TEXTURE_2D,e.tex),this.gl.generateMipmap(this.gl.TEXTURE_2D)}free(...e){for(let t of e)this.gl.deleteTexture(t.tex),this.gl.deleteFramebuffer(t.fbo),this.targets.delete(t)}dispose(){this.free(...this.targets);for(let{prog:e}of this.programs.values())this.gl.deleteProgram(e);this.programs.clear(),this.gl.deleteVertexArray(this.vao)}},rd=`uniform sampler2D uTex; void main() { o = texture(uTex, uv); }`,id=`
+uniform sampler2D uTex;
+void main() {
+  vec3 c = texture(uTex, uv).rgb;
+  o = vec4(c * smoothstep(0.45, 1.1, luma(c)), 1.0);
+}`,ad=`
+uniform sampler2D uTex, uGlow, uSoft;
+uniform float uTime, uSoften, uDive;
+vec3 tent(sampler2D t, vec2 p, float lod) {
+  vec2 s = exp2(lod) / vec2(textureSize(t, 0)) * 0.5;
+  return 0.25 * (textureLod(t, p + s, lod).rgb + textureLod(t, p - s, lod).rgb
+               + textureLod(t, p + vec2(s.x, -s.y), lod).rgb + textureLod(t, p + vec2(-s.x, s.y), lod).rgb);
+}
+void main() {
+  // Low-pass filter: the picture sinks under water, narrow and cold.
+  vec2 at = uv + uDive * 0.008 * vec2(sin(uv.y * 14.0 + uTime * 1.3), cos(uv.x * 11.0 + uTime));
+  vec3 c = texture(uTex, at).rgb;
+  // Highs cut: soft and darker.
+  c = mix(c, tent(uSoft, at, 2.5), uSoften * 0.9) * (1.0 - 0.35 * uSoften);
+  vec3 g = vec3(0.0);
+  for (int i = 1; i <= 4; i++) {
+    g += tent(uGlow, uv, float(i));
+  }
+  c += g * 0.36;
+  c = mix(c, vec3(0.22, 0.62, 1.0) * luma(c) * 1.9, uDive * 0.75);
+  c = mix(vec3(luma(c)), c, 1.12);
+  c = max(c, 0.0);
+  c = c * (1.0 + c * 0.12) / (1.0 + c * 0.35); // soft shoulder instead of clipping
+  c = mix(c, c * c * (3.0 - 2.0 * min(c, 1.0)), 0.25);
+  vec2 v = uv - 0.5;
+  c *= 1.0 - dot(v, v) * 0.75;
+  c *= mix(1.0, smoothstep(1.0, 0.3, length(v * vec2(2.3, 1.5))), uDive);
+  float n = fract(sin(dot(uv * 1000.0 + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
+  c += (n - 0.5) * 0.022;
+  o = vec4(clamp(c, 0.0, 0.96), 1.0);
+}`,od=class{gpu;glow;soft;constructor(e){this.gpu=e,this.glow=e.target(480,270,`half`,!0),this.soft=e.target(480,270,`half`,!0)}render(e,t,n,r){r.high>.01&&(this.gpu.draw(rd,this.soft,{uTex:e}),this.gpu.mipmap(this.soft)),this.gpu.draw(id,this.glow,{uTex:e}),this.gpu.mipmap(this.glow),this.gpu.draw(ad,t,{uTex:e,uGlow:this.glow,uSoft:this.soft,uTime:n,uSoften:r.high,uDive:Math.max(0,-r.filter)})}},[sd,cd]=[120,30],ld=.64,ud=`vec3 pack(vec3 c) { return c / (1.0 + c); }
+vec3 unpack(vec3 c) { return c / max(1.0 - c, 0.02); }
+`,dd=`
+uniform sampler2D uTex;
+uniform float uTrans, uPhaser, uFlanger, uStep, uCycle, uTime;
+float hash(float n) { return fract(sin(n * 91.17) * 4375.5); }
+void main() {
+  vec2 p = uv;
+  // Trans: strips jump sideways with the gate. Nothing goes dark, so nothing flashes.
+  float strip = floor(uv.y * 9.0 + 0.5 * hash(floor(uStep)));
+  float a = hash(strip + floor(uStep) * 7.0) - 0.5, b = hash(strip + (floor(uStep) - 1.0) * 7.0) - 0.5;
+  p.x += mix(b, a, smoothstep(0.0, 0.25, fract(uStep))) * 0.42 * uTrans;
+  // Flanger: a bend crosses the screen once per cycle, like a wave in water.
+  float x = uv.x - (uCycle * 1.5 - 0.25);
+  float wave = exp(-x * x * 22.0);
+  p += uFlanger * wave * vec2(0.07 * sin(x * 22.0), 0.05 * sin(uv.x * 26.0 - uTime * 1.5)) + uFlanger * 0.006 * vec2(sin(uv.y * 30.0 + uTime), cos(uv.x * 30.0 + uTime));
+  p = 1.0 - abs(1.0 - abs(p)); // mirrored edges instead of holes
+  // Phaser: colours drift apart and rainbow bands flow, one full cycle in the chosen beats.
+  float turn = uCycle * 6.28318;
+  vec2 split = uPhaser * 0.013 * vec2(cos(turn), sin(turn));
+  vec3 c = vec3(texture(uTex, p + split).r, texture(uTex, p).g, texture(uTex, p - split).b);
+  float y = luma(c);
+  vec3 rainbow = 0.55 + 0.45 * cos(6.28318 * (uv.y * 1.6 + 0.35 * sin(uv.x * 3.0 + turn) - uCycle * 3.0 + vec3(0.0, 0.33, 0.67)));
+  o = vec4(mix(c, rainbow * y * 1.7, uPhaser * 0.62), 1.0);
+}`,ef=ud+`
+uniform sampler2D uTex;
+uniform sampler2DArray uPast;
+uniform float uLayer, uGate, uGain;
+void main() {
+  vec2 back = 0.5 + (uv - 0.5) / 1.13; // every copy is further out
+  vec3 old = uLayer < 0.0 ? vec3(0.0) : unpack(texture(uPast, vec3(back, uLayer)).rgb);
+  o = vec4(pack(max(texture(uTex, uv).rgb, 0.0) * uGate + old * uGain), 1.0);
+}`,tf=`
+uniform sampler2D uTex, uMist;
+uniform float uDt, uTail, uGate;
+void main() {
+  vec2 back = 0.5 + (uv - 0.5) * (1.0 + uDt * 0.16); // sinks into the distance
+  vec2 px = 1.6 / vec2(textureSize(uMist, 0));
+  vec3 m = 0.25 * (texture(uMist, back + px).rgb + texture(uMist, back - px).rgb + texture(uMist, back + vec2(px.x, -px.y)).rgb + texture(uMist, back + vec2(-px.x, px.y)).rgb);
+  float keep = exp(-uDt / uTail);
+  o = vec4(m * keep + texture(uTex, uv).rgb * uGate * (1.0 - keep) * 1.5, 1.0);
+}`,nf=ud+`
+uniform sampler2D uTex, uMist;
+uniform sampler2DArray uPast;
+uniform float uLayer, uEcho, uReverb;
+void main() {
+  vec3 c = texture(uTex, uv).rgb;
+  if (uEcho > 0.0 && uLayer >= 0.0) {
+    vec3 e = unpack(texture(uPast, vec3(0.5 + (uv - 0.5) / 1.13, uLayer)).rgb) * 0.8 * uEcho;
+    c = c * (1.0 - 0.3 * uEcho) + e * exp(-luma(c) * 0.9);
+  }
+  if (uReverb > 0.0) c = c * (1.0 - 0.45 * uReverb) + texture(uMist, uv).rgb * 1.15 * uReverb;
+  o = vec4(c, 1.0);
+}`,rf=`uniform sampler2D uA, uB; void main() { o = max(texture(uA, uv), texture(uB, uv)); }`,af=class{gpu;past;mist;fresh;stamps=new Float64Array(sd);head=-1;count=0;sinceFrame=1;constructor(e){this.gpu=e}active(e){return e.gate>.002||Object.values(e.amount).some(e=>e>0)}find(e,t){for(let n=0;n<this.count;n++){let r=(this.head-n+sd)%sd;if(e-this.stamps[r]>=t)return r}return-1}apply(e,t,n,r,i,a){let{gpu:o}=this;this.past??=o.stack(480,270,sd),this.mist??=o.pingPong(480,270),this.fresh??=o.target(480,270);let{amount:s,value:c}=r,l=e;if(s.trans+s.phaser+s.flanger>0&&(o.draw(dd,t,{uTex:e,uTrans:s.trans,uPhaser:s.phaser,uFlanger:s.flanger,uStep:r.beats/c.trans%4096,uCycle:r.cycle,uTime:i}),l=t),s.echo>0){if(this.sinceFrame+=a,this.sinceFrame>=.9/cd){this.sinceFrame=0;let e=this.find(r.beats,c.echo),t=(this.head+1)%sd;o.draw(ef,this.fresh,{uTex:l,uPast:this.past,uLayer:e,uGate:r.gate,uGain:ld}),o.draw(rd,o.layer(this.past,t),{uTex:this.fresh}),this.head=t,this.stamps[t]=r.beats,this.count=Math.min(sd,this.count+1)}}else this.count=0;s.reverb>0&&(o.draw(tf,this.mist.write,{uTex:l,uMist:this.mist.read,uDt:a,uTail:.35+c.reverb*.035,uGate:r.gate}),this.mist.swap()),s.echo>0||s.reverb>0?o.draw(nf,n,{uTex:l,uMist:this.mist.read,uPast:this.past,uLayer:this.find(r.beats,c.echo),uEcho:s.echo,uReverb:s.reverb}):o.draw(rd,n,{uTex:l})}},of=`
+uniform sampler2D uTex, uCenter;
+uniform float uTension, uDrop, uAge, uBeats, uTime;
+void main() {
+  vec2 A = vec2(16.0 / 9.0, 1.0);
+  vec2 center = mix(vec2(0.5), texture(uCenter, vec2(0.5)).xy, 0.6);
+  vec2 d = uv - center;
+  float r = length(d * A);
+  // Build-up: the picture is pulled in, trembles in rhythm and loses its colours.
+  float pull = uTension * uTension;
+  float tremble = pull * 0.006 * sin(uBeats * 6.28318 * (uTension > 0.75 ? 4.0 : 2.0));
+  vec2 p = center + d * (1.0 - 0.22 * pull) + vec2(tremble, 0.0);
+  // Drop: one wave leaves the DJ and bends everything on its way.
+  float x = r - uAge * 1.5;
+  float wave = exp(-x * x * 40.0) * uDrop;
+  p -= d / (r + 0.05) * wave * 0.12;
+  vec3 c = vec3(0.0);
+  float blur = 0.05 * pull + 0.14 * uDrop * uDrop;
+  for (int i = 0; i < 8; i++) c += texture(uTex, mix(p, center, blur * (float(i) + fract(sin(dot(uv, vec2(12.9, 78.2))) * 43758.5)) / 8.0)).rgb;
+  c /= 8.0;
+  c = mix(c, vec3(luma(c)), 0.6 * pull);
+  c *= 1.0 - pull * 0.5 * smoothstep(0.25, 1.0, r);
+  c *= 1.0 + 0.7 * uDrop + 1.6 * wave;
+  o = vec4(c, 1.0);
+}`,sf=`
+uniform sampler2D uTex, uMask;
+uniform vec3 uH[3];
+uniform vec4 uCorners01, uCorners23, uBrush; // brush: xy, radius, 1 = visible
+uniform float uDeep, uEdit; // edit: 0 none, 1 faces, 2 mask, 3 corners
+float dotAt(vec2 at, float r) { return smoothstep(r, r * 0.8, length((uv - at) * vec2(16.0 / 9.0, 1.0))); }
+void main() {
+  vec3 h = uH[0] * uv.x + uH[1] * uv.y + uH[2];
+  vec2 p = h.xy / h.z;
+  vec2 e = smoothstep(vec2(0.0), fwidth(p) + 0.0005, p) * smoothstep(vec2(0.0), fwidth(p) + 0.0005, 1.0 - p);
+  float shown = h.z > 0.0 ? e.x * e.y : 0.0;
+  vec3 c = texture(uTex, clamp(p, 0.0, 1.0)).rgb;
+  // On trees only strong light is visible: greys go black, colours go up.
+  float peak = max(c.r, max(c.g, c.b)) + 0.0001;
+  c *= mix(1.0, min(smoothstep(0.05, 0.3, peak) * 1.7, 0.96 / peak), uDeep);
+  float mask = smoothstep(0.25, 0.75, texture(uMask, uv).r);
+  if (uEdit > 1.5 && uEdit < 2.5) c = max(c * 0.6, vec3(0.32)); // paint on an evenly lit wall
+  if (uEdit > 2.5) {
+    vec2 g = abs(fract(p * vec2(8.0, 4.5)) - 0.5);
+    c = mix(c * 0.4, vec3(0.9), smoothstep(0.485, 0.495, max(g.x, g.y)));
+  }
+  c *= shown * mask;
+  if (uEdit > 2.5) c += (dotAt(uCorners01.xy, 0.03) + dotAt(uCorners01.zw, 0.03) + dotAt(uCorners23.xy, 0.03) + dotAt(uCorners23.zw, 0.03)) * vec3(1.0, 0.7, 0.1);
+  float ring = abs(length((uv - uBrush.xy) * vec2(16.0 / 9.0, 1.0)) - uBrush.z);
+  c = mix(c, vec3(1.0, 0.7, 0.1), smoothstep(0.004, 0.002, ring) * uBrush.w);
+  o = vec4(min(c, 0.96), 1.0);
+}`,cf={mode:`none`,brush:{x:0,y:0,radius:.05,visible:!1},mask:null},lf=class{gpu;mask;shown=null;table=new Float32Array(D*O*4);constructor(e){this.gpu=e,this.mask=e.target(D,O)}needed(e,t){return t.mode!==`none`||e.projector||e.mask!==``||e.corners.some((e,t)=>e[0]!==j[t][0]||e[1]!==j[t][1])}draw(e,t,n,r){let i=r.mask;if(i||this.shown!==n.mask){let e=i??A(n.mask);for(let t=0;t<D*O;t++)this.table[t*4]=e?e[t]/255:1;this.gpu.data(this.mask,this.table),this.shown=i?null:n.mask}let[a,o,s,c]=n.corners;this.gpu.draw(sf,t,{uTex:e,uMask:this.mask,uH:M(n.corners)??M(j),uCorners01:[...a,...o],uCorners23:[...s,...c],uBrush:[r.brush.x,r.brush.y,r.brush.radius,+!!r.brush.visible],uDeep:+!!n.projector,uEdit:r.mode===`none`?0:r.mode===`faces`?1:r.mode===`corners`?3:2})}};function uf(e,t,n){let r=M(e.corners);if(!r)return{x:t,y:n};let i=r[2]*t+r[5]*n+r[8];return{x:(r[0]*t+r[3]*n+r[6])/i,y:(r[1]*t+r[4]*n+r[7])/i}}var df=.6,ep=`
+uniform sampler2D uTex;
+uniform float uDecode;
+void main() {
+  vec2 px = 1.0 / vec2(128.0, 64.0);
+  vec2 s = vec2(0.0);
+  for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) {
+    vec3 c = texture(uTex, uv + (vec2(x, y) - 1.0) * px / 3.0).rgb;
+    if (uDecode > 0.5) c = pow(c, vec3(2.2));
+    s += vec2(luma(c), c.r);
+  }
+  o = vec4(s / 9.0, 0.0, 1.0);
+}`,tp=`
+uniform sampler2D uNow, uBefore;
+uniform float uAllowed;
+float amount(vec2 d) { return min(1.0, uAllowed / max(max(abs(d.x), abs(d.y)), 0.00001)); }
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  float a = amount(textureLod(uNow, vec2(0.5), 7.0).xy - textureLod(uBefore, vec2(0.5), 7.0).xy);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    ivec2 q = clamp(at + ivec2(x, y), ivec2(0), ivec2(7, 3));
+    a = min(a, amount(texelFetch(uNow, q, 4).xy - texelFetch(uBefore, q, 4).xy));
+  }
+  o = vec4(a);
+}`,np=`
+uniform sampler2D uNow, uBefore, uAmount;
+void main() {
+  o = vec4(mix(texture(uBefore, uv).rgb, pow(texture(uNow, uv).rgb, vec3(2.2)), texture(uAmount, uv).r), 1.0);
+}`,rp=`
+uniform sampler2D uTex;
+void main() {
+  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  o = vec4(pow(texture(uTex, uv).rgb, vec3(1.0 / 2.2)) + n / 255.0, 1.0);
+}`,ip=class{gpu;shown;now;before;amount;constructor(e,t,n){this.gpu=e,this.shown=e.pingPong(t,n),this.now=e.target(128,64,`half`,!0),this.before=e.target(128,64,`half`,!0),this.amount=e.target(8,4)}resize(e,t){this.shown=this.gpu.resized(this.shown,e,t)}show(e,t){let{gpu:n,shown:r}=this;n.draw(ep,this.now,{uTex:e,uDecode:1}),n.mipmap(this.now),n.draw(ep,this.before,{uTex:r.read,uDecode:0}),n.mipmap(this.before),n.draw(tp,this.amount,{uNow:this.now,uBefore:this.before,uAllowed:df*t}),n.draw(np,r.write,{uNow:e,uBefore:r.read,uAmount:this.amount}),r.swap(),n.draw(rp,null,{uTex:r.read})}black(){let{gl:e}=this.gpu;e.clearColor(0,0,0,1);for(let t of[this.shown.read.fbo,null])e.bindFramebuffer(e.FRAMEBUFFER,t),e.clear(e.COLOR_BUFFER_BIT)}},Q=256,ap=4,op=1024,sp=.05,cp=`
+const vec2 A = vec2(16.0 / 9.0, 1.0);
+uniform sampler2D uWave, uCenter;
+uniform float uOpen, uLevel, uVariant, uHeight, uThickness, uGlow, uPosition, uDim;
+
+float wave(float x, float row) { return texture(uWave, vec2(x, (row + 0.5) / ${ap}.0)).r; }
+
+void main() {
+  vec2 p = uv * A;
+  vec2 c = texture(uCenter, vec2(0.5)).xy * A;
+  bool circle = uVariant > 1.5;
+  float along; // 0..1 on the wave
+  float across; // distance from the resting line
+  float grown; // distance from the middle, where the line unfolds
+  if (circle) {
+    vec2 d = p - c;
+    float a = abs(atan(d.x, d.y)) / 3.14159265; // both halves alike, so the ring has no seam
+    along = a;
+    grown = a;
+    across = length(d) - 0.3;
+  } else {
+    along = uv.x;
+    grown = abs(uv.x - 0.5) * 2.0;
+    across = uv.y - (1.0 - uPosition);
+  }
+  float shown = smoothstep(0.0, 0.08, uOpen * 1.08 - grown);
+  float taper = circle ? 1.0 : smoothstep(1.0, 0.75, grown);
+  float amplitude = (0.004 + 0.2 * uLevel) * uHeight * taper * uOpen;
+  if (circle) amplitude *= 0.6;
+  float width = (0.0016 + 0.0055 * uLevel) * uThickness;
+
+  vec3 col = vec3(0.0);
+  for (int i = 3; i >= 0; i--) {
+    float row = float(i);
+    float e = 1.0 / ${Q}.0;
+    float f = wave(along, row) * amplitude * (1.0 + 0.12 * row);
+    float slope = (wave(along + e, row) - wave(along - e, row)) * amplitude / (2.0 * e * (circle ? 1.6 : A.x));
+    float dist = abs(across - f);
+    if (uVariant > 0.5 && !circle) dist = abs(abs(across) - abs(f));
+    // The glow ignores most of the slope: far from the line it would turn into vertical stripes.
+    float soft = dist / sqrt(1.0 + min(slope * slope, 2.0));
+    dist /= sqrt(1.0 + slope * slope); // even thickness on steep parts
+    float fade = i == 0 ? 1.0 : 0.34 / row;
+    float near = smoothstep(amplitude * 1.4 + width * 4.0, amplitude * 1.4 + width * 2.0, abs(across));
+    float body = near * smoothstep(width * 2.2, width * 0.6, dist);
+    float core = i == 0 ? near * smoothstep(width, 0.0, dist) : 0.0;
+    float halo = exp(-soft / (0.012 + 0.03 * uLevel)) * (0.25 + 0.5 * uLevel) * uGlow;
+    col += fade * (body * vec3(1.0, 0.07, 0.06) + core * vec3(0.3, 0.8, 0.74) + halo * vec3(0.55, 0.0, 0.03));
+  }
+  o = vec4(col * shown, 1.0 - uDim * uOpen);
+}`,lp=class{gpu;table;rows=new Float32Array(Q*ap*4);history=Array.from({length:3},()=>new Float32Array(Q));now=new Float32Array(Q);sinceCopy=0;constructor(e){this.gpu=e,this.table=e.target(Q,ap)}draw(e,t,n,r,i){if(!(t.open<=0)){if(t.samples&&this.shape(t.samples),this.sinceCopy+=i,this.sinceCopy>=sp){this.sinceCopy%=sp;let e=this.history.pop();e.set(this.now),this.history.unshift(e)}for(let e=0;e<ap;e++){let t=e?this.history[e-1]:this.now;for(let n=0;n<Q;n++)this.rows[(e*Q+n)*4]=t[n]}this.gpu.data(this.table,this.rows),this.gpu.draw(cp,e,{uWave:this.table,uCenter:r,uOpen:t.open,uLevel:t.level,uVariant:oe.indexOf(n.variant),uHeight:n.height,uThickness:n.thickness,uGlow:n.glow,uPosition:n.position,uDim:n.dim},!0)}}shape(e){let t=function(e,t){let n=0,r=0;for(let i=1;i<=e.length-t;i++){let t=e[i-1],a=e[i];t<0&&a>=0&&a-t>r*1.05&&(r=a-t,n=i)}return n}(e,op),n=op/Q,r=1e-5;for(let n=0;n<op;n++)r=Math.max(r,Math.abs(e[t+n]));for(let i=0;i<Q;i++){let a=0;for(let r=0;r<n;r++)a+=e[t+i*n+r];this.now[i]=a/n/r}}},$=[[1920,1080],[1600,900],[1280,720]],up=.05,dp=`
+uniform sampler2D uFrom, uTo, uCenter;
+uniform float uK;
+void main() {
+  float r = length((uv - texture(uCenter, vec2(0.5)).xy) * vec2(16.0 / 9.0, 1.0));
+  o = mix(texture(uFrom, uv), texture(uTo, uv), smoothstep(r - 0.1, r + 0.6, uK * 2.7));
+}`,em=class{canvas;gpu;vision;effects={fluid:new ol,fire:new cc,grid:new ou,trails:new du,gods:new ll};broken=new Map;cold=[`fluid`,`fire`,`grid`,`trails`,`gods`];frames=0;transition=new oa;finish;voiceWave;limiter;projection;fitted;scene;next;mixed;spare;beatFx;waveOnly;picture;level=0;time=20;constructor(e){this.canvas=e;let t=e.getContext(`webgl2`,{alpha:!1,antialias:!1,depth:!1,powerPreference:`high-performance`});if(!t)throw Error(`Brak WebGL2 w tej przeglądarce.`);[e.width,e.height]=$[0],this.gpu=new nd(t),this.vision=new us(this.gpu);for(let t of Object.values(this.effects))t.init(this.gpu,{width:e.width,height:e.height});this.finish=new od(this.gpu),this.voiceWave=new lp(this.gpu),this.scene=this.gpu.target(...$[0]),this.next=this.gpu.target(...$[0]),this.mixed=this.gpu.target(...$[0]),this.picture=this.gpu.target(...$[0],`byte`),this.spare=this.gpu.target(...$[0]),this.waveOnly=this.gpu.target(960,540),this.beatFx=new af(this.gpu),this.fitted=this.gpu.target(...$[0],`byte`),this.projection=new lf(this.gpu),this.limiter=new ip(this.gpu,...$[0])}setQuality(e){if(e===this.level)return;this.level=e;let t=$[e];this.limiter.resize(...t),[this.canvas.width,this.canvas.height]=t,this.gpu.free(this.scene,this.next,this.mixed,this.spare,this.picture,this.fitted),this.scene=this.gpu.target(...t),this.next=this.gpu.target(...t),this.mixed=this.gpu.target(...t),this.spare=this.gpu.target(...t),this.picture=this.gpu.target(...t,`byte`),this.fitted=this.gpu.target(...t,`byte`);for(let t of Object.values(this.effects))t.setQuality(e)}get problem(){return[...this.broken.values()].join(` `)}run(e,t){try{t(this.effects[e])}catch(t){if(e===`fluid`||this.gpu.gl.isContextLost())throw t;this.broken.set(e,`Efekt „${I.find(t=>t.id===e).name}” nie działa na tej karcie graficznej: ${t instanceof Error?t.message:String(t)}`)}}warm(e){if(++this.frames%40)return;let t=this.cold.pop();t&&!this.broken.has(t)&&this.run(t,t=>{t.update(e,.001),t.render(e,this.next)})}scenes(e,t,n,r,i){if(!n||n===t)return this.run(t,t=>t.render(e,i));this.run(t,t=>t.render(e,this.spare)),this.run(n,t=>t.render(e,this.next)),this.gpu.draw(dp,i,{uFrom:this.next,uTo:this.spare,uCenter:this.vision.center,uK:r})}frame(e,t){let n=Math.min(t,up);this.time+=n,e.newVideoFrame>0&&this.vision.update(e.video,e.settings,e.newVideoFrame);let{look:r,fx:i}=e,a={...e.settings.params};a.visible+=(Math.max(a.visible,.85)-a.visible)*r.calm*.8;let o={time:this.time,camera:this.vision.camera,drawn:+!!e.settings.style,motion:this.vision.motion,center:this.vision.center,audio:e.audio,params:a,faces:e.settings.faces,mix:e.mix,look:r},s=this.broken.has(e.settings.effect)?`fluid`:e.settings.effect,{from:c,to:l,k:u}=this.transition.update(s,e.audio.hit,n),d=c&&!this.broken.has(c)?c:null,f=this.broken.has(l)?`fluid`:l;if(d&&d!==f&&this.run(d,e=>e.update(o,n)),this.run(f,e=>e.update(o,n)),c||this.warm(o),e.black)return this.limiter.black();let p=this.beatFx.active(i);if(e.clean)this.gpu.draw(rd,this.picture,{uTex:this.vision.raw});else{this.scenes(o,f,d,u,this.scene);let t=this.scene;if(p&&!i.onMic){if(i.parts.every(Boolean))this.beatFx.apply(this.scene,this.next,this.mixed,i,this.time,n);else{let e=e=>({...o,look:{...r,layers:r.layers.map((t,n)=>t*e(n))}});this.scenes(e(e=>i.parts[e]),f,d,u,this.scene),this.beatFx.apply(this.scene,this.next,this.mixed,i,this.time,n),this.scenes(e(e=>1-i.parts[e]),f,d,u,this.scene),this.gpu.draw(rf,this.next,{uA:this.scene,uB:this.mixed}),this.gpu.draw(rd,this.mixed,{uTex:this.next})}t=this.mixed}if(r.tension>.01||r.drop>0){let n=t===this.scene?this.mixed:this.scene;this.gpu.draw(of,n,{uTex:t,uCenter:this.vision.center,uTension:r.tension,uDrop:r.drop,uAge:r.dropAge,uBeats:e.audio.beats%4096,uTime:this.time}),t=n}this.finish.render(t,this.picture,this.time,r)}this.voiceWave.draw(this.picture,e.voice,e.settings.mic,this.vision.center,n),p&&i.onMic&&(this.gpu.draw(`void main() { o = vec4(0.0); }`,this.waveOnly,{}),this.voiceWave.draw(this.waveOnly,e.voice,e.settings.mic,this.vision.center,0),this.beatFx.apply(this.waveOnly,this.next,this.mixed,i,this.time,n),this.gpu.draw(rf,this.fitted,{uA:this.picture,uB:this.mixed}),this.gpu.draw(rd,this.picture,{uTex:this.fitted}));let m=this.projection.needed(e.settings,e.edit);m&&this.projection.draw(this.picture,this.fitted,e.settings,e.edit),this.limiter.show(m?this.fitted:this.picture,n)}dispose(){for(let e of Object.values(this.effects))e.dispose();this.vision.dispose(),this.gpu.dispose()}},tm=3e3,nm=class{level=0;avgMs=1e3/60;fixed=null;budget=21;sum=0;count=0;bestLevelMs=0;calm=0;retry=3e4;frame(e){if(this.fixed!==null&&(this.level=this.fixed),this.sum+=e,this.count++,this.sum<tm)return;let t=this.sum/this.count;this.avgMs=t,this.sum=this.count=0,this.fixed===null&&(t>this.budget?(this.calm=0,this.level===0&&(this.bestLevelMs=t),this.level<2?this.level++:t>this.bestLevelMs*.9&&(this.level=0,this.budget=t*1.2)):(this.calm+=tm,this.level>0&&this.calm>=this.retry&&(this.level--,this.calm=0,this.retry*=2)))}},rm=e=>Math.min(1,Math.max(0,e)),im=class{canvas;get;set;state={...cf,brush:{...cf.brush}};held=-1;down=!1;last=null;constructor(e,t,n){this.canvas=e,this.get=t,this.set=n,e.addEventListener(`pointerdown`,e=>this.start(e)),e.addEventListener(`pointermove`,e=>this.move(e));for(let t of[`pointerup`,`pointercancel`])e.addEventListener(t,()=>this.end());e.addEventListener(`wheel`,e=>this.wheel(e),{passive:!1})}setMode(e){this.end(),this.state.mode=e;let t=e===`light`||e===`dark`;this.state.mask=t?A(this.get().mask)??new Uint8Array(D*O).fill(255):null,this.state.brush.visible=!1,this.canvas.style.cursor=e===`none`?``:t?`none`:`move`,this.canvas.style.touchAction=e===`none`?``:`none`}setBrush(e){this.state.brush.radius=e}point(e){let t=this.canvas.getBoundingClientRect(),n=Math.min(t.width/16,t.height/9),[r,i]=[n*16,n*9];return[rm((e.clientX-t.left-(t.width-r)/2)/r),rm(1-(e.clientY-t.top-(t.height-i)/2)/i)]}start(e){if(this.state.mode===`none`)return;e.preventDefault();try{this.canvas.setPointerCapture(e.pointerId)}catch{}this.down=!0;let[t,n]=this.point(e),r=this.get();if(this.state.mode===`corners`&&(this.held=r.corners.reduce((e,i,a)=>Math.hypot(i[0]-t,i[1]-n)<Math.hypot(r.corners[e][0]-t,r.corners[e][1]-n)?a:e,0)),this.state.mode===`faces`){let e=uf(r,t,n);this.held=T(w(r.faces,r.params[`god-count`]),e.x,e.y)}this.move(e)}move(e){let{mode:t,mask:n,brush:r}=this.state;if(t===`none`)return;let[i,a]=this.point(e),o=this.get();if(n){if(this.down){let e=this.last??[i,a],o=Math.ceil(Math.hypot(i-e[0],a-e[1])/(r.radius*.5))||1;for(let s=1;s<=o;s++)k(n,e[0]+(i-e[0])*s/o,e[1]+(a-e[1])*s/o,r.radius,t===`light`);this.last=[i,a]}Object.assign(r,{x:i,y:a,visible:!0})}else if(this.down&&t===`corners`){let e=o.corners.map((e,t)=>t===this.held?[i,a]:e);M(e)&&this.set({...o,corners:e})}else if(this.down&&t===`faces`){let e=uf(o,i,a);this.set({...o,faces:E(o.faces,o.params[`god-count`],this.held,{x:rm(e.x),y:rm(e.y)})})}}end(){this.down&&this.state.mask&&this.set({...this.get(),mask:this.state.mask.every(e=>e===255)?``:function(e){let t=[],n=255,r=0;for(let i of e)i===n?r++:(t.push(r),n=i,r=1);return[...t,r].map(e=>e.toString(36)).join(`.`)}(this.state.mask)}),this.down=!1,this.last=null,this.held=-1}wheel(e){let{mode:t,mask:n,brush:r}=this.state;if(t===`none`)return;e.preventDefault();let i=Math.exp(-e.deltaY*.001);if(n&&(r.radius=Math.min(.4,Math.max(.01,r.radius*i))),t!==`faces`)return;let a=this.get(),o=uf(a,...this.point(e)),s=w(a.faces,a.params[`god-count`]),c=T(s,o.x,o.y);this.set({...a,faces:E(a.faces,s.length,c,{size:Math.min(.8,Math.max(.08,s[c].size*i))})})}},am=`dj-visuals-settings`,om={bass:0,mid:0,high:0},sm=`dj-visuals-mapping`,cm={break:`BREAK`,build:`BUILD-UP`,drop:`DROP`,swap:`Powrót basu po moim ruchu`,stem:`Powrót stemu`};function lm(e){e||(document.title=`Obraz na TV`),e||document.head.append(q(`style`,{textContent:`
+    html, body { margin: 0; padding: 0; max-width: none; height: 100%; background: #000; overflow: hidden; cursor: none; }
+    canvas { width: 100vw; height: 100vh; object-fit: contain; display: block; }`}));let t=q(`canvas`);(e??document.body).replaceChildren(t);let n=function(){try{return ce(JSON.parse(localStorage.getItem(am)??`null`))}catch{return ce(null)}}();(new URLSearchParams(location.search).has(`demo`)||e&&!function(){try{return localStorage.getItem(am)!==null}catch{return!1}}())&&(n={...n,cameraId:`demo`,audioId:`demo`,mic:{...n.mic,source:`demo`}});let r=new oo;e?.append(r.video);let i=new so,a=new co,o=new h,s=!1,c=e=>e.mic.source||`off`,l=new f,u=new nm,d=g(),p=null,m=!1,y=!1,b=``,x=0,S=!1,C=!1,w=l.update(om,0),T=[],E=[],D=new st,O=new cr,k=function(){try{return new an(nn(JSON.parse(localStorage.getItem(sm)??`null`)))}catch{return new an}}(),A=new sa,j=new ra,M=new ei,N=new de,ee=[],te=0,ne=e=>{ee.push({id:++te,time:Date.now(),text:e}),ee.length>40&&ee.shift()},re=(e,t)=>{let{clock:n}=l;if(e.startsWith(`fx-`)){let n=`${N.on}${N.label}`;t===`press`?N.press(e):N.set(e,t),n!==`${N.on}${N.label}`&&ne(`Beat FX ${N.label}: ${N.on?`włączony`:`wyłączony`}`)}else if(e===`tap`)n.tap(),n.tapped&&ne(`Nabite tempo: ${n.bpm.toFixed(1)} BPM`);else if(e===`tempo-double`)n.scale(2);else if(e===`tempo-half`)n.scale(.5);else if(e===`tempo-auto`)n.automatic();else if(e===`drop`)M.force();else if(e===`demo-tempo`)i.setTempo(Number(t)),n.tempoMoved();else if(e.endsWith(`-tempo`))n.tempoMoved();else return!1;return!0},P=null,F=D.mix(),ie={ports:[],problem:``,last:``},oe=!1,L=()=>{F=D.mix(),i.setMix(F)},se=()=>{try{localStorage.setItem(sm,JSON.stringify(k.bindings))}catch{}},R=(e,t)=>{if(!re(e,t)){if(e===`preset-next`||e===`preset-prev`)H(e===`preset-next`?`arrowright`:`arrowleft`);else if(e===`mic`)s=t!==0;else if(e===`mic-toggle`)s=!s;else if(t===`press`)D.press(e);else if(rt(e))D.set(e,t);else{let r=ae.find(t=>e===`param:${t.id}`);r&&(n.params[r.id]=r.step===1?Math.round(r.min+t*(r.max-r.min)):r.min+t*(r.max-r.min))}}},z=async()=>{if(!oe){oe=!0,ie.problem=``;try{await v(e=>{let t=_(e.data);if(!t)return;if(ie.last=`${t.kind===`note`?`Note`:t.kind.toUpperCase()} ${t.number}, kanał MIDI ${t.channel}, wartość ${t.value}`,P)return P.receive(e);let n=k.receive(e.data);for(let[e,t]of n)R(e,t);n.length&&L()},e=>{ie.ports=e})}catch(e){oe=!1,ie.problem=ca(e,`MIDI`)}}},B=()=>{try{localStorage.setItem(am,JSON.stringify(n))}catch{}},V=e=>{let t=n;n=e,(e.effect!==t.effect||e.auto!==t.auto)&&A.restart(),B(),e.cameraId!==t.cameraId&&r.select(e.cameraId).then(U),e.audioId!==t.audioId&&i.select(e.audioId).then(U).then(L),c(e)!==c(t)&&a.select(c(e)).then(U),i.setMonitor(e.monitor),j.set(e.cutout),[`mirror`,`rotate`,`brightness`,`contrast`,`crop`].some(n=>JSON.stringify(e[n])!==JSON.stringify(t[n]))&&p?.vision.sourceChanged(),u.fixed=e.quality<0?null:e.quality,e.midi&&z()},H=e=>{let t=I[Number(e)-1];if(t)V({...n,effect:t.id});else if(e===`arrowright`||e===`arrowleft`){let t=function(e,t,n){let r=e.findIndex(e=>e.name===t);return r<0?e.at(n>0?0:-1):e[(r+n+e.length)%e.length]}(ta(),n.preset,e===`arrowright`?1:-1);t&&V(si(n,t))}else e===`b`?m=!m:e===` `?y=!y:e===`m`?s=!s:e===`t`?re(`tap`,`press`):e===`d`?re(`drop`,`press`):e===`f`&&(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{b=`Pełny ekran włącz w oknie obrazu: kliknij je i naciśnij F.`}))};addEventListener(`keydown`,e=>{e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target instanceof HTMLElement&&e.target.matches(`input, select`)||(i.resume(),a.resume(),[`b`,` `,`m`,`f`,`t`,`d`,`arrowleft`,`arrowright`,`1`,`2`,`3`,`4`,`5`].includes(e.key.toLowerCase())&&(e.preventDefault(),H(e.key.toLowerCase())))});for(let e of[`pointerdown`,`touchend`,`click`])addEventListener(e,()=>{i.resume(),a.resume(),r.wake()});document.addEventListener(`fullscreenchange`,()=>{document.fullscreenElement&&(b=``)});let U=async()=>{let e=await navigator.mediaDevices.enumerateDevices(),t=t=>e.filter(e=>e.kind===t&&e.deviceId&&e.deviceId!=="default").map(e=>({id:e.deviceId,label:e.label||`Urządzenie bez nazwy`}));T=t(`videoinput`),E=t(`audioinput`)};navigator.mediaDevices.addEventListener(`devicechange`,()=>void U());let W=new im(t,()=>n,e=>V(e));d.onmessage=e=>{let t=e.data;if(t.type===`settings`)V(ce(t.settings));else if(t.type===`key`)H(t.key);else if(t.type===`edit`)W.setMode(t.mode);else if(t.type===`brush`)W.setBrush(t.radius);else if(t.type!==`virtual`&&t.type!==`press`||!re(t.id,t.type===`press`?`press`:t.value)){if(t.type===`virtual`||t.type===`press`){if(!et.some(e=>D.known.has(`ch${e}-fader`)))for(let e of et)D.set(`ch${e}-fader`,+(e===1));t.type===`press`?D.press(t.id):D.set(t.id,t.value),L()}else if(t.type===`learn`)P=t.target&&lt(t.target)?new ir(t.target):null;else if(t.type===`bind`){let{[t.target]:e,...n}=k.bindings;k.bindings=nn(t.binding?{...n,[t.target]:t.binding}:n),se()}else t.type===`bindings`?(k.bindings=nn(t.bindings),se()):t.type===`retry`&&(r.state.ok||r.select(n.cameraId).then(U),a.state.ok||a.select(c(n)).then(U),i.state.ok||i.select(n.audioId).then(U))}};let G=0,le=()=>{try{p=new em(t)}catch(e){p=null,b=e instanceof Error?e.message:String(e),G=performance.now()+3e3}};t.addEventListener(`webglcontextlost`,e=>{e.preventDefault(),C=!0,p=null}),t.addEventListener(`webglcontextrestored`,()=>{C=!1,le()});let ue=0,tt=performance.now(),nt=-1,K=0,it=-1,at=e=>{requestAnimationFrame(at);let t=Math.max(.001,(e-tt)/1e3);tt=e,t<1&&u.frame(t*1e3);let c=i.state.ok&&i.tap?i.tap.bands():om;w=l.update(c,Math.min(t,.1)),w.hit&&x++,A.update(w.hit,n.auto)&&V({...n,effect:I[(I.findIndex(e=>e.id===n.effect)+1)%I.length].id});let d=Math.min(t,.1),f=M.update(c,w.hit,F,d,w.beat);f&&ne(cm[f]),Math.abs(w.bpm-ue)>1.5&&w.sure&&(ue=w.bpm,ne(`Tempo: ${w.bpm.toFixed(1)} BPM`));let h=N.update(w.beats,d/w.beat,F);O.update(F,Math.min(t,.05),{tension:M.tension,calm:M.calm,drop:f===`drop`});let g=n.mic.source===``,_=(g?i.state.ok&&i.tap:a.state.ok&&a.tap)||null,v=n.mic.source!==`off`&&_?_.voice():null;if(o.update({db:v?.db??-100,on:s||n.mic.auto&&!g,mixed:g,sensitivity:n.mic.sensitivity},Math.min(t,.1)),C)return;if(!p){e>G&&le();return}let S=r.video,T=0;r.changed!==it&&(it=r.changed,nt=-1,p.vision.sourceChanged()),r.state.ok&&S.readyState>=2&&S.videoWidth&&S.currentTime!==nt?(nt=S.currentTime,T=Math.min(.2,Math.max(.008,(e-K)/1e3)),K=e):e-K>500&&p.vision.still(),T&&j.offer(S,e);try{let e=j.take();e?p.vision.setPerson(e):j.state.ready||p.vision.setPerson(null),p.setQuality(u.level),p.frame({settings:n,audio:w,mix:F,look:O.value,fx:h,voice:{open:o.open,level:o.level,samples:v?.samples??null},video:S,newVideoFrame:T,black:m,clean:y,edit:W.state},t)}catch(t){b=t instanceof Error?t.message:String(t),p.dispose(),p=null,G=e+1e3}},ot=document.createElement(`canvas`);[ot.width,ot.height]=[32,18];let ct=ot.getContext(`2d`,{willReadFrequently:!0});setInterval(()=>{if(r.watch(),r.wake(),i.watch(),a.watch(),!r.state.ok||r.video.readyState<2){S=!1;return}ct.drawImage(r.video,0,0,32,18);let e=ct.getImageData(0,0,32,18).data,t=0;for(let n=0;n<e.length;n+=4)t+=e[n]*.21+e[n+1]*.72+e[n+2]*.07;S=t/(e.length/4)<28},2e3);let ut=JSON.stringify(n.params);setInterval(()=>{let e=JSON.stringify(n.params);e!==ut&&(ut=e,B())},1e3),setInterval(()=>{let t=P?.result(performance.now());P&&t&&(k.bindings={...k.bindings,[P.target]:t},ie.last=`Przypisano: ${on(t)}`,P=null,se());let c={type:`state`,fx:N.state,section:M.section,tapped:l.clock.tapped,log:ee,settings:n,cameras:T,microphones:E,features:w,hits:x,black:m,clean:y,problem:[b,p?.problem].filter(Boolean).join(` `),mixer:{values:D.values,known:[...D.known],mix:F},midi:ie,bindings:k.bindings,learning:P?.target??null,camera:{...r.state,dark:S},audio:i.state,mic:{...a.state,on:s,open:o.open,level:o.level},cutout:j.state,fps:Math.round(1e3/u.avgMs),memoryMb:(performance.memory?.usedJSHeapSize??0)/1e6,quality:u.level,latencyMs:i.tap?Math.round(i.tap.latencyMs()+u.avgMs):null,editing:W.state.mode,fullscreen:e!==void 0||document.fullscreenElement!==null};d.postMessage(c)},100);let dt=()=>{document.visibilityState===`visible`&&navigator.wakeLock?.request(`screen`).catch(()=>{})};document.addEventListener(`visibilitychange`,dt),dt(),le(),u.fixed=n.quality<0?null:n.quality,i.setMonitor(n.monitor),j.set(n.cutout),requestAnimationFrame(at),(async()=>{await r.select(n.cameraId),await i.select(n.audioId),L(),await a.select(c(n)),await U(),n.midi&&await z()})()}var um=[[`0`,`A`],[`0.5`,`THRU`],[`1`,`B`]],dm={tap:`nabijanie tempa`,"preset-prev":`poprzedni preset`,"preset-next":`następny preset`,drop:`przycisk DROP`,"fx-on":`BEAT FX ON/OFF`,"fx-depth":`LEVEL/DEPTH`,"fx-beat-down":`BEAT ◄`,"fx-beat-up":`BEAT ►`,"fx-part-drums":`FX PART SELECT: Drums`,"fx-part-vocal":`FX PART SELECT: Vocal`,"fx-part-inst":`FX PART SELECT: Inst`};function eh(e){let t=ae.find(t=>e===`param:${t.id}`);if(t)return`suwak „${t.label}”`;if(dm[e])return dm[e];if(e.startsWith(`fx-select@`))return`Beat FX ${U[Number(e.at(-1))].name}`;if(e.startsWith(`fx-target@`))return`CH SELECT: ${W[Number(e.at(-1))]}`;if(e.endsWith(`-tempo`))return`suwak TEMPO na decku ${e[4]}`;if(e===`mic-toggle`)return`pad włączający mikrofon`;if(e.startsWith(`mic@`))return`mikrofon ${[`OFF`,`ON`,`TALKOVER`][Number(e[4])]}`;if(e===`stems-reset`)return`przycisk „Wszystkie stemy”`;if(e===`crossfader`)return`crossfader`;let[n=``,r]=e.split(`@`),i=n.match(/\d/)?.[0];if(r!==void 0)return`przełącznik kanału ${i}, pozycja ${um.find(([e])=>e===r)?.[1]}`;let a=n.split(`-`)[1],o=nt.find(([e])=>e===a&&n.startsWith(`deck`));return o?`${o[2]} na decku ${i}`:`${tt.find(([e])=>e===a)?.[1]} na kanale ${i}`}var th=720,nh=class{points=[];every=10;open=null;add(e,t,n){return this.open?(this.open.fps=Math.min(this.open.fps,t),this.open.mb=Math.max(this.open.mb,n),e-this.open.t<this.every?!1:(this.points.push(this.open),this.open={t:e,fps:t,mb:n},this.points.length>th&&(this.every*=2,this.points=this.points.flatMap((e,t,n)=>t%2?[]:[{t:e.t,fps:Math.min(e.fps,n[t+1]?.fps??e.fps),mb:Math.max(e.mb,n[t+1]?.mb??e.mb)}])),!0)):(this.open={t:e,fps:t,mb:n},!1)}verdict(){let e=Math.floor(this.points.length/4);if(e<6)return`short`;let t=(e,t)=>e.reduce((e,n)=>e+n[t],0)/e.length,[n,r]=[this.points.slice(0,e),this.points.slice(-e)];return t(r,`fps`)<t(n,`fps`)*.85?`slower`:t(r,`mb`)>t(n,`mb`)*1.6+30?`memory`:`steady`}},rh=`http://www.w3.org/2000/svg`,[ih,ah]=[600,90],oh=e=>`${Math.floor(e/3600)}:${String(Math.floor(e/60)%60).padStart(2,`0`)}`;function sh(e,t,n,r){let i=document.createElementNS(rh,`svg`);i.setAttribute(`viewBox`,`0 0 ${ih} ${ah}`),i.setAttribute(`preserveAspectRatio`,`none`);let a=(e,t)=>{let n=document.createElementNS(rh,e);return n.setAttribute(`class`,t),i.append(n),n},o=a(`polyline`,`line`),s=a(`line`,`cross-line`),c=q(`span`,{className:`dim`}),l=q(`span`,{className:`dim`}),u=[],d=e=>u.length>1?e/(u.length-1)*ih:0,f=()=>{let e=u.at(-1);c.textContent=e?`teraz ${Math.round(n(e))} ${t}`:``};return i.onpointermove=e=>{if(!u.length)return;let r=i.getBoundingClientRect(),a=Math.max(0,Math.min(u.length-1,Math.round((e.clientX-r.left)/r.width*(u.length-1))));for(let[e,t]of[[`x1`,d(a)],[`x2`,d(a)],[`y1`,0],[`y2`,ah]])s.setAttribute(e,String(t));s.setAttribute(`visibility`,`visible`),c.textContent=`po ${oh(u[a].t-u[0].t)} godz.: ${Math.round(n(u[a]))} ${t}`},i.onpointerleave=()=>{s.setAttribute(`visibility`,`hidden`),f()},{node:q(`div`,{className:`chart`},q(`div`,{className:`chart-head`},q(`b`,{textContent:e}),c),l,i),show(e){u=e;let i=Math.max(r,...u.map(n))*1.05;l.textContent=`${Math.round(i)} ${t}`,o.setAttribute(`points`,u.map((e,t)=>`${d(t).toFixed(1)},${(ah-n(e)/i*ah).toFixed(1)}`).join(` `)),f()}}}var ch={play:`Granie`,break:`Break`,build:`Build-up`,drop:`DROP`},lh=[`najlepsza`,`średnia`,`lekka`],uh=[{id:`front`,label:`Przednia kamera telefonu`},{id:`back`,label:`Tylna kamera telefonu`}];function dh(e){let t=g(),n=e=>t.postMessage(e),r=structuredClone(R),i=null,a=0,o=-1e9,s=e=>{e(r),o=performance.now(),n({type:`settings`,settings:r})},c=[],l=(e,t,n)=>{let r=q(`input`,{type:`range`,min:String(e.min),max:String(e.max),step:String(e.step)}),i=q(`output`),a=()=>{let n=t();r.value=String(n),i.textContent=e.names?.[n]??`${Math.round(n*100)}%`};return r.oninput=()=>{s(e=>n(e,Number(r.value))),a()},c.push(a),a(),q(`label`,{className:`slider`},q(`span`,{},e.label,q(`br`),q(`small`,{textContent:e.hint})),i,r)},u=(e,t,n,r,i,a)=>l({id:e,label:t,hint:``,min:n,max:r,step:.01,default:1},i,a),d=(e,t,n)=>{let r=q(`input`,{type:`checkbox`});return r.onchange=()=>s(e=>n(e,r.checked)),c.push(()=>{r.checked=t()}),q(`label`,{className:`check`},r,e)},f=(e,t,n,r)=>{let i=q(`select`),a=``;return i.onchange=()=>s(e=>r(e,i.value)),c.push(()=>{let e=t(),r=JSON.stringify(e);r!==a&&(a=r,i.replaceChildren(...e.map(e=>q(`option`,{value:e.id,textContent:e.label})))),i.value=n(),i.selectedIndex<0&&(i.value=``)}),q(`label`,{className:`field`},e,i)},p=e=>{let t=q(`b`,{textContent:`…`});return{node:q(`div`,{},e,t),set:(e,n=``)=>{t.textContent=e,t.className=n}}},m={camera:p(`Kamera`),audio:p(`Dźwięk`),effect:p(`Efekt`),fps:p(`Płynność`)},h=q(`div`,{ariaLive:`polite`}),_=J(`Spróbuj ponownie`,()=>n({type:`retry`}));_.hidden=!0;let v=[`bass`,`mid`,`high`].map((e,t)=>{let n=q(`div`,{className:`fill`});return{id:e,fill:n,row:q(`div`,{className:`bar`},[`Bas`,`Środek`,`Góra`][t],q(`div`,{className:`track`},n))}}),y=async()=>{let e=new URL(location.href);e.search=`?output`;let t=`width=1280,height=720`;try{let e=await window.getScreenDetails?.(),n=e&&e.screens.length>1?e.screens.find(e=>!e.isInternal):void 0;n&&(t=`left=${n.availLeft},top=${n.availTop},width=${n.availWidth},height=${n.availHeight}`)}catch{}window.open(e.href,`dj-output`,`popup,${t}`)||h.replaceChildren(q(`p`,{className:`err`,textContent:`Chrome zablokował okno. Kliknij przycisk jeszcze raz. Jeśli to nie pomoże, kliknij ikonę zablokowanego okna przy adresie i zezwól.`}))},b=J(`Czarny ekran (B)`,()=>n({type:`key`,key:`b`})),x=J(`Czysta kamera (Spacja)`,()=>n({type:`key`,key:` `})),S=J(`Demo bez sprzętu`,()=>{let e=r.cameraId===`demo`&&r.audioId===`demo`;s(t=>{t.cameraId=t.audioId=t.mic.source=e?``:`demo`})}),C=J(`Mikrofon (M)`,()=>n({type:`key`,key:`m`})),w=q(`div`,{className:`fill`}),T=q(`p`,{className:`dim`,ariaLive:`polite`}),E=(e,t,n,i)=>u(e,t,n,i,()=>r.mic[e],(t,n)=>{t.mic[e]=n}),D=q(`section`,{},q(`h2`,{textContent:`Mikrofon: czerwona fala`}),q(`div`,{className:`cols`},f(`Skąd brać głos`,()=>[{id:``,label:`Z muzyki (mikrofon w FLX10)`},...i?.microphones??[],{id:`demo`,label:`Demo: sztuczny głos`},{id:`off`,label:`Bez fali głosu`}],()=>r.mic.source,(e,t)=>{e.mic.source=t}),f(`Kształt`,()=>[{id:`line`,label:`Linia`},{id:`mirror`,label:`Lustrzana fala`},{id:`circle`,label:`Okrąg wokół mnie`}],()=>r.mic.variant,(e,t)=>{e.mic.variant=t}),d(`Pokazuj od razu, gdy mówię (tylko osobne wejście)`,()=>r.mic.auto,(e,t)=>{e.mic.auto=t})),q(`div`,{className:`bar`},`Głos`,q(`div`,{className:`track`},w)),T,q(`details`,{},q(`summary`,{textContent:`Wygląd fali`}),q(`div`,{className:`cols`},E(`sensitivity`,`Czułość`,.2,3),E(`height`,`Wysokość`,.2,1.5),E(`thickness`,`Grubość`,.3,3),E(`glow`,`Poświata`,0,2),E(`position`,`Pozycja od góry`,.2,.8),E(`dim`,`Przygaszenie tła`,0,1)))),O=function(e,t,n){let r=null,i=null,a=new Map,o=[],s=(t,n=``)=>{let r=J(``,()=>{i=t,e({type:`learn`,target:t})},`bind`);return r.ariaLabel=`Przypisz: ${eh(t)}`,o.push(e=>{let i=e.bindings[t];r.textContent=e.learning===t?`rusz…`:i?`${n}${i.kind===`note`?`N`:`CC`} ${i.number}`:`${n}przypisz`,r.classList.toggle(`pulse`,e.learning===t),r.classList.toggle(`has`,!!i)}),r},c=(t,n)=>{let r=q(`input`,{type:`range`,min:`0`,max:`1`,step:`0.01`,ariaLabel:eh(t)}),i=q(`span`),c=n=>{a.set(t,performance.now()),e({type:`virtual`,id:t,value:n})};return r.oninput=()=>{let e=Number(r.value);!t.endsWith(`fader`)&&Math.abs(e-.5)<.04&&(r.value=`0.5`),c(Number(r.value))},t.endsWith(`-fader`)||(r.ondblclick=()=>{r.value=`0.5`,c(.5)}),o.push(e=>{performance.now()-(a.get(t)??-1e9)>500&&(r.value=String(e.mixer.values[t])),i.textContent=e.mixer.known.includes(t)?n:`${n} ?`,i.title=e.mixer.known.includes(t)?``:`pozycja jeszcze nieznana`}),q(`div`,{className:`knob`},i,r,s(t))},l=(t,n)=>{let r=J(n,()=>e({type:`press`,id:t}),`stem`);return r.ariaLabel=eh(t),o.push(e=>{r.ariaPressed=String(e.mixer.values[t]>.5)}),q(`div`,{},r,s(t))},u=t=>{let n=q(`div`,{className:`fill`});o.push(e=>{n.style.transform=`scaleX(${e.mixer.mix.channels[t-1]})`});let r=um.map(([n,r])=>{let i=J(r,()=>e({type:`virtual`,id:`ch${t}-assign`,value:Number(n)}),`side`);return o.push(e=>{i.ariaPressed=String(e.mixer.values[`ch${t}-assign`]===Number(n))}),q(`div`,{},i,s(`ch${t}-assign@${n}`))});return q(`div`,{className:`channel`},q(`h3`,{textContent:`Kanał ${t}`}),q(`div`,{className:`heard`,title:`słyszalność kanału`},n),q(`div`,{className:`three`},...nt.map(([e,n])=>l(`deck${t}-${e}`,n))),...tt.map(([e,n])=>c(`ch${t}-${e}`,n)),q(`div`,{className:`three`},...r))},d=q(`p`,{className:`learn-title`,ariaLive:`polite`}),f=t=>{let n=i&&r?.bindings[i];if(!n)return;let a={...n};t(a),e({type:`bind`,target:i,binding:a})},p=(e,t,n)=>{let r=q(`input`,{type:`checkbox`});return r.onchange=()=>f(e=>n(e,r.checked)),{input:r,get:t,node:q(`label`,{className:`check`},r,e)}},m=(e,t)=>{let n=q(`input`,{type:`range`,min:`0`,max:`1`,step:`0.05`});return n.onchange=()=>f(e=>{e[t]=Number(n.value)}),{input:n,key:t,node:q(`label`,{className:`field`},e,n)}},h=[p(`Odwróć`,e=>e.invert,(e,t)=>{e.invert=t}),p(`Środek gałki = zero`,e=>e.center,(e,t)=>{e.center=t}),p(`Przycisk wysyła osobno włączenie i wyłączenie`,e=>e.button===`state`,(e,t)=>{e.button=t?`state`:`press`})],g=[m(`Najmniej`,`from`),m(`Najwięcej`,`to`)],_=J(`Usuń przypisanie`,()=>{i&&e({type:`bind`,target:i,binding:null})}),v=J(`Zamknij`,()=>{i=null,e({type:`learn`,target:null})}),y=q(`div`,{className:`editor`,hidden:!0},d,q(`div`,{className:`cols`},...h.map(e=>e.node),...g.map(e=>e.node)),q(`div`,{className:`row`},_,v)),b=q(`p`,{className:`dim`,ariaLive:`polite`}),x=q(`input`,{type:`file`,accept:`.json,application/json`,hidden:!0}),S=q(`p`,{ariaLive:`polite`});x.onchange=async()=>{let t=x.files?.[0];if(x.value=``,t)try{let n=er(JSON.parse(await t.text())),r=Object.keys(n).length;if(!r)throw Error(`W raporcie nie ma żadnej rozpoznanej gałki.`);e({type:`bindings`,bindings:n}),S.className=`good`,S.textContent=`Wczytano przypisania z raportu: ${r}.`}catch(e){S.className=`err`,S.textContent=e instanceof SyntaxError?`Tego pliku nie da się odczytać. Wybierz midi-flx10.json.`:e.message}};let C=J(`Połącz kontroler`,()=>t(!0)),w=J(`Przypisz gałki`,()=>{let t=n.classList.toggle(`assigning`);w.ariaPressed=String(t),t||(i=null,e({type:`learn`,target:null}))}),T=q(`div`,{className:`params`},...ae.map(e=>q(`div`,{},e.label,s(`param:${e.id}`))),...[[`mic@1`,`Mikrofon ON`],[`mic@2`,`TALKOVER`],[`mic@0`,`Mikrofon OFF`],[`mic-toggle`,`Pad: mikrofon`]].map(([e,t])=>q(`div`,{},t,s(e))));return{node:q(`section`,{className:`mixer`},q(`h2`,{textContent:`Mikser i stemy`}),q(`p`,{className:`dim`,textContent:`Bez kontrolera ruszaj suwakami tutaj. Niebieski pasek pokazuje, jak mocno słychać kanał. Znak „?” oznacza pozycję, której jeszcze nie znam. Dwuklik ustawia gałkę na środku.`}),q(`div`,{className:`channels`},...et.map(u)),q(`div`,{className:`cross`},c(`crossfader`,`Crossfader A ↔ B`)),q(`div`,{className:`row`},q(`div`,{},J(`Włącz wszystkie stemy`,()=>e({type:`press`,id:`stems-reset`})),s(`stems-reset`)),C,w,J(`Wczytaj raport z testu`,()=>x.click()),x),T,y,b,S),update:e=>{r=e;for(let t of o)t(e);C.hidden=e.midi.ports.length>0;let t=Object.keys(e.bindings).some(t=>t.includes(`ch`)&&!t.includes(`@`)&&!e.mixer.known.includes(t));if(b.textContent=e.midi.problem||(e.midi.ports.length?`Kontroler: ${e.midi.ports.join(`, `)}. ${t?`Porusz raz każdą gałką i faderem, żebym poznał ich pozycje. `:``}${e.midi.last}`:e.settings.midi?`Chrome nie widzi kontrolera. Sprawdź kabel USB.`:``),y.hidden=!i,!i)return;let n=e.bindings[i],a=i.includes(`@`),s=ut(i);d.textContent=e.learning===i?`Rusz teraz na kontrolerze: ${eh(i)}.${e.midi.ports.length?``:` Najpierw połącz kontroler.`}`:`${eh(i)}: ${n?on(n):`brak przypisania`}`;let c=n&&Object.entries(e.bindings).find(([e,t])=>e!==i&&t.kind===n.kind&&t.channel===n.channel&&t.number===n.number&&t.value===n.value);c&&e.learning!==i&&(d.textContent+=`. Uwaga: tę samą kontrolkę ma też ${eh(c[0])}.`),_.hidden=!n,h.forEach((e,t)=>{e.node.hidden=!n||a||(t===2?!s:s),n&&(e.input.checked=e.get(n))});for(let e of g)e.node.hidden=!n||a||s,n&&document.activeElement!==e.input&&(e.input.value=String(n[e.key]))},bindButton:s}}(n,e=>{s(t=>{t.midi=e})},e??document.body),k=function(e,t,n){let r=q(`div`,{className:`row`}),i=q(`p`,{className:`dim`,ariaLive:`polite`}),a=q(`input`,{type:`text`,maxLength:40,placeholder:`Nazwa presetu`,ariaLabel:`Nazwa presetu`}),o=J(`Usuń`,()=>{s(ea().filter(t=>t.name!==e().preset),`Usunięto „${e().preset}”.`)}),s=(e,t)=>{i.textContent=function(e){try{return localStorage.setItem(ni,ui(e)),!0}catch{return!1}}(e)?t:`Przeglądarka nie pozwala zapisać. Użyj „Zapisz do pliku”.`,l()},c=[],l=()=>{c=ta().map(n=>({name:n.name,b:J(n.name,()=>t(si(e(),n)))})),r.replaceChildren(...c.map(e=>e.b)),u()},u=()=>{for(let t of c)t.b.ariaPressed=String(t.name===e().preset);o.hidden=!ea().some(t=>t.name===e().preset)},d=()=>{let n=a.value.trim()||`Mój ${ea().length+1}`,r=function(e,t){return{name:t,effect:e.effect,auto:e.auto,mic:ri(e.mic),style:e.style,lines:e.lines,params:Object.fromEntries(ii(e.effect).map(t=>[t,e.params[t]]))}}(e(),n);s([...ea().filter(e=>e.name!==n),r],`Zapisano „${n}”.`),t({...e(),preset:n}),a.value=``,u()};a.onkeydown=e=>{e.key===`Enter`&&d()};let f=q(`input`,{type:`file`,accept:`.json,application/json`,hidden:!0});f.onchange=async()=>{let e=f.files?.[0];if(f.value=``,e)try{let t=di(await e.text());s([...ea().filter(e=>!t.some(t=>t.name===e.name)),...t],`Wczytano presety: ${t.length}.`)}catch(e){i.textContent=e instanceof Error?e.message:String(e)}};let p=J(`Zapisz do pliku`,()=>{let e=q(`a`,{href:URL.createObjectURL(new Blob([ui(ta())],{type:`application/json`})),download:`presety-wizualizacje.json`});e.click(),setTimeout(()=>URL.revokeObjectURL(e.href),1e4)}),m=q(`section`,{},q(`h2`,{textContent:`Presety`}),r,q(`div`,{className:`row`},a,J(`Zapisz obecny wygląd`,d),o),q(`div`,{className:`row`},p,J(`Wczytaj z pliku`,()=>f.click()),f,q(`div`,{},`Poprzedni`,n(`preset-prev`)),q(`div`,{},`Następny`,n(`preset-next`))),i);return l(),{node:m,refresh:u}}(()=>r,e=>{s(t=>Object.assign(t,structuredClone(e))),z()},O.bindButton);c.push(k.refresh);let A=function(){let e=new nh,t=sh(`Płynność, najgorszy moment`,`kl./s`,e=>e.fps,60),n=sh(`Pamięć programu`,`MB`,e=>e.mb,50),r=q(`p`,{ariaLive:`polite`}),i={short:`Wykres pojawi się po kilku minutach.`,steady:`✓ Działa równo od początku.`,slower:`! Obraz zwolnił w porównaniu z początkiem. Podłącz zasilacz i sprawdź, czy laptop się nie grzeje.`,memory:`! Zużycie pamięci rośnie. W przerwie odśwież okno obrazu, ustawienia zostaną.`},a=null,o=navigator.getBattery?.().catch(()=>null),s=-1e9,c=[[`Kamera działa`,e=>e.camera.ok&&e.settings.cameraId!==`demo`,`Sprawdź kabel albo wybierz kamerę niżej.`],[`Kamera widzi mnie wyraźnie`,e=>e.camera.ok&&!e.camera.dark,`Za ciemno. Doświetl siebie.`],[`Słychać bas z miksera`,(e,t)=>e.audio.ok&&e.settings.audioId!==`demo`&&t-s<2e4,`Puść utwór i sprawdź wejście dźwięku.`],[`Tempo złapane`,e=>e.features.sure,`Puść utwór ze stopą na 10 sekund albo nabij tempo.`],[`Kontroler połączony`,e=>e.midi.ports.length>0,`Kliknij „Połącz kontroler” w części Mikser.`],[`Obraz na pełnym ekranie`,e=>e.fullscreen,`Kliknij okno obrazu i naciśnij F.`],[`Co najmniej 28 klatek na sekundę`,e=>e.fps>=28,`Zamknij inne karty i programy.`],[`Laptop na zasilaczu`,()=>a,`Podłącz zasilacz.`]].map(([e,t,n])=>{let r=q(`b`),i=q(`span`,{className:`dim`});return{test:t,help:n,mark:r,hint:i,node:q(`li`,{},r,` `,e,` `,i)}}),l=[`Beat FX w panelu ustawione tak samo jak na kontrolerze`,`Każda gałka i fader ruszone raz`,`Telewizor lub projektor jako drugi ekran, bez klonowania`,`Tryb „Nie przeszkadzać” włączony`,`Automatyczne usypianie Maca wyłączone`,`Kabel kamery przyklejony, kamera na zasilaniu`].map(e=>q(`label`,{className:`check`},q(`input`,{type:`checkbox`}),e)),u=q(`summary`),d=q(`details`,{className:`more`},u,q(`p`,{className:`dim`,textContent:`Te punkty sprawdzają się same:`}),q(`ul`,{className:`checks`},...c.map(e=>e.node)),q(`p`,{className:`dim`,textContent:`A te odhacz ręcznie:`}),...l,J(`Wyczyść ręczne`,()=>{for(let e of l)e.querySelector(`input`).checked=!1})),f=q(`details`,{className:`more`},q(`summary`,{textContent:`Płynność i pamięć przez cały set`}),r,t.node,n.node);r.textContent=i.short;let p=0;return{nodes:[d,f],update(l){let d=performance.now();if(e.add(d/1e3,l.fps,l.memoryMb)&&(t.show(e.points),n.show(e.points),n.node.hidden=l.memoryMb===0,r.textContent=i[e.verdict()]),l.features.bass>.3&&(s=d),d-p<500)return;p=d,o?.then(e=>{a=e?e.charging:null});let f=0,m=0;for(let e of c){let t=e.test(l,d);t!==null&&m++,t&&f++,e.mark.textContent=t===null?`?`:t?`✓`:`✕`,e.mark.className=t===null?``:t?`ok`:`bad`,e.hint.textContent=t===null?`Sprawdź ręcznie.`:t?``:e.help}u.textContent=`Lista przed setem: ${f} z ${m} gotowe`}}}(),j=function(e,t){let n=[],r=(t,n)=>e({type:`virtual`,id:t,value:n}),i=t=>e({type:`press`,id:t}),a=(e,n)=>q(`div`,{},e,t(n)),o=q(`b`),s=q(`div`,{className:`beat`}),c=J(`Słuchaj sam`,()=>i(`tempo-auto`));n.push(e=>{o.textContent=`${e.features.bpm.toFixed(1)} BPM`,o.className=e.features.sure?`on`:`off`,s.style.opacity=String(1-.85*(e.features.beats%1)),c.hidden=!e.tapped});let l=q(`input`,{type:`range`,min:`110`,max:`140`,step:`0.5`,value:`124`});l.oninput=()=>r(`demo-tempo`,Number(l.value));let u=q(`label`,{className:`field`},`Tempo muzyki demo`,l);n.push(e=>{u.hidden=e.settings.audioId!==`demo`});let d=q(`section`,{},q(`h2`,{textContent:`Tempo i sekcje`}),q(`div`,{className:`status`},q(`div`,{},`Tempo`,o),q(`div`,{},`Beat`,s),q(`div`,{},`Teraz`,q(`b`,{className:`section`}))),q(`div`,{className:`row`},a(J(`Nabij tempo (T)`,()=>i(`tap`)),`tap`),J(`× 2`,()=>i(`tempo-double`)),J(`÷ 2`,()=>i(`tempo-half`)),c,a(J(`DROP teraz (D)`,()=>i(`drop`)),`drop`)),u),f=d.querySelector(`.section`);n.push(e=>{f.textContent=ch[e.section]});let p=q(`b`,{className:`fx-label`}),m=J(`Włącz`,()=>i(`fx-on`)),h=U.map((e,t)=>{let i=J(e.name,()=>r(`fx-select`,t));return n.push(e=>{i.ariaPressed=String(e.fx.selected===t)}),a(i,`fx-select@${t}`)}),g=q(`input`,{type:`range`,min:`0`,max:`1`,step:`0.01`}),_=-1e9;g.oninput=()=>{_=performance.now(),r(`fx-depth`,Number(g.value))};let v=q(`select`,{},...W.map((e,t)=>q(`option`,{value:String(t),textContent:e})));v.onchange=()=>r(`fx-target`,Number(v.value));let y=[[`drums`,`Drums`],[`vocal`,`Vocal`],[`inst`,`Inst`]].map(([e,t],r)=>{let o=J(t,()=>i(`fx-part-${e}`));return n.push(e=>{o.ariaPressed=String(e.fx.parts[r])}),a(o,`fx-part-${e}`)});n.push(e=>{p.textContent=e.fx.label,p.classList.toggle(`on`,e.fx.on),m.textContent=e.fx.on?`Wyłącz`:`Włącz`,m.ariaPressed=String(e.fx.on),performance.now()-_>500&&(g.value=String(e.fx.depth)),document.activeElement!==v&&(v.value=String(e.fx.target))});let b=q(`div`,{className:`params`},...W.map((e,n)=>q(`div`,{},`CH SELECT: ${e}`,t(`fx-target@${n}`))),...[1,2,3,4].map(e=>q(`div`,{},`Suwak TEMPO, deck ${e}`,t(`deck${e}-tempo`)))),x=q(`section`,{},q(`h2`,{textContent:`Beat FX`}),p,q(`p`,{className:`dim`,textContent:`Przed setem ustaw tu to samo, co na kontrolerze. Kontroler mówi tylko „mniej” albo „więcej”, więc wartość liczę sam.`}),q(`div`,{className:`row`},...h),q(`div`,{className:`row`},a(J(`◄ BEAT`,()=>i(`fx-beat-down`)),`fx-beat-down`),a(J(`BEAT ►`,()=>i(`fx-beat-up`)),`fx-beat-up`),a(m,`fx-on`)),q(`div`,{className:`cols`},q(`label`,{className:`field`},`LEVEL/DEPTH`,g,t(`fx-depth`)),q(`label`,{className:`field`},`Na czym (CH SELECT)`,v)),`Stemy, na które działa`,q(`div`,{className:`row`},...y),b),S=new Map,C=q(`pre`,{className:`log`}),w=e=>`${new Date(e.time).toLocaleTimeString(`pl-PL`)}  ${e.text}`,T=q(`span`,{className:`dim`,ariaLive:`polite`}),E=J(`Kopiuj dziennik`,()=>{navigator.clipboard.writeText([...S.values()].map(w).join(`
+`)).then(()=>{T.textContent=`Skopiowane.`},()=>{T.textContent=`Zaznacz tekst i skopiuj go ręcznie.`})});n.push(e=>{let t=S.size;for(let t of e.log)S.set(t.id,t);S.size!==t&&(C.textContent=[...S.values()].slice(-100).reverse().map(w).join(`
+`))});let D=q(`details`,{className:`more`},q(`summary`,{textContent:`Dziennik zdarzeń`}),q(`div`,{className:`row`},E,T),C);return{nodes:[d,x],log:D,update:e=>n.forEach(t=>t(e))}}(n,O.bindButton),M=I.map((t,n)=>{let i=J(e?t.name:`${t.name} (${n+1})`,()=>{s(e=>{e.effect=t.id}),z()});return c.push(()=>{i.ariaPressed=String(r.effect===t.id)}),i}),N=se.map((e,t)=>{let n=J(e,()=>{s(e=>{e.style=t,t&&location.protocol!==`file:`&&(e.cutout=!0)}),z()});return c.push(()=>{n.ariaPressed=String(r.style===t)}),n}),ee=q(`section`,{},q(`h2`,{textContent:`Jak mnie narysować`}),q(`p`,{className:`dim`,textContent:`Zmienia Twój obraz, zanim trafi do efektów. Smugi, płomienie i kafelki dostają wtedy np. same kontury zamiast prawdziwej twarzy.`}),e?``:q(`div`,{className:`row`},...N),q(`div`,{className:`cols`},u(`lines`,`Grubość linii i kropek`,.5,3,()=>r.lines,(e,t)=>{e.lines=t}),d(`Wytnij mnie z tła (chowa pokój i ludzi za mną)`,()=>r.cutout,(e,t)=>{e.cutout=t}))),te=[[`faces`,`Przesuń twarze`],[`dark`,`Zgaś poza drzewami`],[`light`,`Zapal z powrotem`],[`corners`,`Narożniki obrazu`]].map(([e,t])=>({mode:e,b:J(t,()=>n({type:`edit`,mode:i?.editing===e?`none`:e}))})),ne=q(`p`,{className:`learn-title`,ariaLive:`polite`}),re={none:``,faces:`Przeciągnij twarze na pnie. Kółko myszy nad twarzą zmienia jej wielkość.`,dark:`Zamaluj na obrazie miejsca, gdzie nie ma świecić. Kółko myszy zmienia pędzel.`,light:`Maluj miejsca, które mają znowu świecić.`,corners:`Przeciągnij żółte kropki tak, żeby siatka na ścianie była prosta.`},P=q(`input`,{type:`range`,min:`0.01`,max:`0.3`,step:`0.01`,value:`0.05`});P.oninput=()=>n({type:`brush`,radius:Number(P.value)});let F=q(`section`,{},q(`h2`,{textContent:`Projektor i drzewa`}),q(`p`,{className:`dim`,textContent:e?`Wybierz, co zmieniasz, i rysuj palcem po obrazie u góry.`:`Wybierz, co zmieniasz, i rysuj myszą w oknie obrazu. Efekt od razu widać na drzewach.`}),d(`Tryb drzewa: czarne tło i mocne kolory (działa z każdym efektem)`,()=>r.projector,(e,t)=>{e.projector=t}),q(`div`,{className:`row`},...te.map(e=>e.b)),ne,q(`label`,{className:`field`},`Pędzel`,P),q(`div`,{className:`row`},J(`Rozstaw twarze równo`,()=>s(e=>{e.faces=null})),J(`Świeć wszędzie`,()=>{n({type:`edit`,mode:`none`}),s(e=>{e.mask=``})}),J(`Wyprostuj narożniki`,()=>s(e=>{e.corners=R.corners})))),oe=q(`div`,{className:`panel`,hidden:!0},q(`section`,{},q(`div`,{className:`status`},...Object.values(m).map(e=>e.node)),h,_,q(`div`,{className:`row`},b,x,C,S)),q(`section`,{},q(`h2`,{textContent:`Efekt`}),q(`div`,{className:`row`},...M),q(`div`,{className:`cols`},f(`Zmieniaj efekty automatycznie`,()=>ie.map(e=>({id:String(e),label:e?`Co ${e} ${e===32||e===64?`takty`:`taktów`}`:`Nie, zmieniam sam`})),()=>String(r.auto),(e,t)=>{e.auto=Number(t)})),...I.map(e=>{let t=q(`div`,{},q(`div`,{className:`cols`},...e.params.map(e=>l(e,()=>r.params[e.id],(t,n)=>{t.params[e.id]=n}))),J(`Przywróć ustawienia: ${e.name}`,()=>{s(t=>{for(let n of e.params)t.params[n.id]=n.default}),z()}));return c.push(()=>{t.hidden=r.effect!==e.id}),t})),ee,e?``:A.nodes[0],k.node,...j.nodes,F,O.node,D,q(`section`,{},q(`h2`,{textContent:`Kamera i dźwięk`}),q(`div`,{className:`cols`},f(`Kamera`,()=>[{id:``,label:`Automatycznie (najpierw iPhone lub GoPro)`},...e?uh:[],...i?.cameras??[],{id:`demo`,label:`Demo: rysowana postać`},{id:`off`,label:`Bez kamery`}],()=>r.cameraId,(e,t)=>{e.cameraId=t}),f(`Dźwięk`,()=>[{id:``,label:`Automatycznie (najpierw FLX10)`},...i?.microphones??[],{id:`demo`,label:`Demo: sztuczny beat`},{id:`off`,label:`Bez dźwięku`}],()=>r.audioId,(e,t)=>{e.audioId=t}),d(`Lustrzane odbicie`,()=>r.mirror,(e,t)=>{e.mirror=t}),d(`Odtwarzaj beat demo na głośnikach`,()=>r.monitor,(e,t)=>{e.monitor=t})),...v.map(e=>e.row)),A.nodes[1],j.log,q(`details`,{className:`more`},q(`summary`,{textContent:`Ustawienia zaawansowane`}),q(`div`,{className:`cols`},f(`Obrót kamery`,()=>[0,90,180,270].map(e=>({id:String(e),label:`${e}°`})),()=>String(r.rotate),(e,t)=>{e.rotate=Number(t)}),f(`Jakość obrazu`,()=>[{id:`-1`,label:`Automatyczna`},...lh.map((e,t)=>({id:String(t),label:e}))],()=>String(r.quality),(e,t)=>{e.quality=Number(t)}),u(`brightness`,`Jasność kamery`,.3,3,()=>r.brightness,(e,t)=>{e.brightness=t}),u(`contrast`,`Kontrast kamery`,.5,2,()=>r.contrast,(e,t)=>{e.contrast=t}),...[[`left`,`z lewej`],[`right`,`z prawej`],[`top`,`z góry`],[`bottom`,`z dołu`]].map(([e,t])=>u(e,`Pomiń obraz ${t}`,0,.45,()=>r.crop[e],(t,n)=>{t.crop[e]=n}))))),L=q(`section`,{},q(`h2`,{textContent:`Uruchom obraz`}),q(`p`,{textContent:`Otworzy się drugie okno. Zezwól w nim na kamerę i mikrofon, kliknij je i naciśnij F. Jeśli nie otworzy się od razu na TV, przeciągnij je tam.`}),J(`Otwórz okno obrazu`,y,`main`));(e??document.body).replaceChildren(e?``:q(`header`,{},q(`h1`,{textContent:`Wizualizacje DJ`}),q(`span`,{className:`dim`},`W oknie obrazu: `,q(`kbd`,{textContent:`1`}),` `,q(`kbd`,{textContent:`2`}),` `,q(`kbd`,{textContent:`3`}),` `,q(`kbd`,{textContent:`4`}),` `,q(`kbd`,{textContent:`5`}),` efekty, `,q(`kbd`,{textContent:`F`}),` pełny ekran, `,q(`kbd`,{textContent:`B`}),` czarny, `,q(`kbd`,{textContent:`Spacja`}),` kamera, `,q(`kbd`,{textContent:`M`}),` mikrofon, `,q(`kbd`,{textContent:`T`}),` nabij tempo, `,q(`kbd`,{textContent:`D`}),` drop, `,q(`kbd`,{textContent:`←`}),` `,q(`kbd`,{textContent:`→`}),` preset`)),e?``:q(`div`,{className:`panel`},L),oe);let z=()=>c.forEach(e=>e()),B=``;t.onmessage=e=>{if(e.data.type!==`state`)return;let t=i=e.data;a=performance.now(),oe.hidden=!1,L.hidden=!0,O.update(t),j.update(t),A.update(t);for(let e of v)e.fill.style.transform=`scaleX(${t.features[e.id]})`;performance.now()-o>600&&(r=structuredClone(t.settings),z());let n=(e,t)=>e.set(t.ok?`✓ ${t.label||`działa`}`:`✕ brak`,t.ok?`on`:`off`);n(m.camera,t.camera),n(m.audio,t.audio),m.effect.set(t.black?`Czarny ekran`:t.clean?`Czysta kamera`:I.find(e=>e.id===t.settings.effect).name);for(let e of te)e.b.ariaPressed=String(t.editing===e.mode);ne.textContent=re[t.editing],m.fps.set(`${t.fps} kl./s, ${lh[t.quality]}`,t.fps>=28?`on`:`off`),b.ariaPressed=String(t.black),C.ariaPressed=String(t.mic.on),w.style.transform=`scaleX(${t.mic.level*t.mic.open})`;let s=t.settings.mic.source;T.textContent=s===``?`Głos jest tu zmieszany z muzyką, więc muzyka też trochę porusza falą. Najmniej przy TALKOVER. Sam głos da dopiero osobne wejście.`:s===`off`?``:t.mic.ok?`Słucham: ${t.mic.label}. ${t.mic.on||t.settings.mic.auto?``:`Naciśnij M, żeby włączyć falę.`}`:``,x.ariaPressed=String(t.clean),S.ariaPressed=String(r.cameraId===`demo`&&r.audioId===`demo`),_.hidden=!(t.camera.problem||t.audio.problem||t.mic.problem);let c=[t.camera.problem,t.audio.problem,t.mic.problem,t.cutout.problem,t.problem,t.camera.dark?`Obraz z kamery jest za ciemny. Doświetl siebie lub podnieś jasność kamery.`:``,t.fullscreen?``:`Okno obrazu nie jest na pełnym ekranie. Kliknij je i naciśnij F.`].filter(Boolean),l=(t.cutout.on&&!t.cutout.problem?t.cutout.ready?`Wycięcie z tła: ${Math.round(t.cutout.ms)} ms na jedną maskę. `:`Wczytuję wycięcie z tła (około 10 MB, tylko raz)… `:``)+(t.latencyMs===null?``:`Opóźnienie dźwięk → obraz, część mierzalna: około ${t.latencyMs} ms.`),u=[...c,l].join(`
+`);u!==B&&(B=u,h.replaceChildren(...c.map(e=>q(`p`,{className:`warn`,textContent:e})),q(`p`,{className:`dim`,textContent:l})))},e||addEventListener(`keydown`,e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;let t=e.key.toLowerCase(),r=e.target instanceof HTMLElement&&e.target.matches(`select, input`);e.target instanceof HTMLElement&&e.target.matches(`input[type=text]`)||(t===`b`||/^[1-5]$/.test(t)&&!r||/^([mtd]|arrowleft|arrowright)$/.test(t)&&!r||t===` `&&!(e.target instanceof HTMLElement&&e.target.matches(`button, input, select, summary`)))&&(e.preventDefault(),n({type:`key`,key:t}))}),setInterval(()=>{i&&performance.now()-a>3e3&&(i=null,oe.hidden=!0,L.hidden=!1)},1e3)}var eg=matchMedia(`(pointer: coarse) and (hover: none)`).matches&&Math.min(screen.width,screen.height)<700;new URLSearchParams(location.search).has(`output`)?lm():eg?function(){let e=q(`div`,{className:`phone-picture`}),t=q(`div`),n=g(),r=null,i=-1e9,a=(e,t,a)=>({node:J(e,()=>{if(!r)return;let e=structuredClone(r);a(e);let o=t(r);r=e,i=performance.now(),n.postMessage({type:`settings`,settings:e}),o&&n.postMessage({type:`retry`})}),on:t}),o=(e,t)=>n=>{n.cameraId=e,n.mirror=t},s=[...I.map(e=>a(e.name,t=>t.effect===e.id,t=>{t.effect=e.id})),a(`Zmieniaj automatycznie`,e=>e.auto>0,e=>{e.auto=e.auto?0:16}),a(`Kamera przednia`,e=>e.cameraId===`front`,o(`front`,!0)),a(`Kamera tylna`,e=>e.cameraId===`back`,o(`back`,!1)),a(`Wytnij mnie z tła`,e=>e.cutout,e=>{e.cutout=!e.cutout}),a(`Postać demo`,e=>e.cameraId===`demo`,o(`demo`,!0)),a(`Muzyka z mikrofonu`,e=>e.audioId===``,e=>{e.audioId=``}),a(`Muzyka demo`,e=>e.audioId===`demo`,e=>{e.audioId=`demo`})],c=se.map((e,t)=>a(e,e=>e.style===t,e=>{e.style=t,t&&(e.cutout=!0)})),l=q(`p`,{className:`warn`,hidden:!0});n.onmessage=e=>{if(e.data.type===`state`){(!r||performance.now()-i>1500)&&(r=e.data.settings),d=e.data.editing!==`none`;for(let e of[...s,...c])e.node.ariaPressed=String(e.on(r));l.textContent=[e.data.camera.problem,e.data.audio.problem].filter(Boolean).join(` `),l.hidden=!l.textContent}};let u=e=>document.body.classList.toggle(`picture-only`,e),d=!1;e.onclick=()=>{d||u(!1)},document.body.classList.add(`phone`),document.body.replaceChildren(e,q(`div`,{className:`row`},...s.map(e=>e.node),J(`Tylko obraz`,()=>u(!0))),q(`p`,{className:`learn-title`,textContent:`Jak mnie narysować`}),q(`div`,{className:`row`},...c.map(e=>e.node)),l,q(`p`,{className:`dim`,textContent:`Obróć telefon w poziom, żeby kamera objęła całą sylwetkę. Dotknij obrazu, żeby ruszył dźwięk demo. Po „Tylko obraz” dotknięcie wraca do ustawień.`}),t),dh(t),lm(e)}():dh();</script>
+  <style rel="stylesheet" crossorigin>:root{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--bg:#101114;--card:#1b1d22;--line:#33363f;--text:#f1f1ee;--dim:#a9adb8;--accent:#f0b429;--ok:#4cc38a;--bad:#ff7a6b}*{box-sizing:border-box}[hidden]{display:none!important}body{background:var(--bg);max-width:1080px;color:var(--text);margin:0 auto;padding:20px;font:18px/1.5 -apple-system,Helvetica Neue,Arial,sans-serif}header{flex-wrap:wrap;align-items:center;gap:20px;display:flex}h1{margin:0;font-size:24px}h2{margin:0 0 8px;font-size:22px}#lamps{flex:1;gap:14px;display:flex}.lamp{color:var(--bad)}.lamp.on{color:var(--ok)}#fps,.dim{color:var(--dim)}#demo{background:var(--accent);color:#000;border-radius:8px;padding:8px 14px;font-weight:600}nav{flex-wrap:wrap;gap:6px;margin:18px 0;display:flex}button,select,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:#282b33;border-radius:8px;padding:10px 16px}button{cursor:pointer}button:hover{border-color:var(--dim)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}button:disabled{opacity:.45;cursor:default}button.main,nav button[aria-current=true]{background:var(--accent);border-color:var(--accent);color:#000;font-weight:600}section{background:var(--card);border-radius:12px;margin-bottom:16px;padding:20px}.row{flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;display:flex}.big{min-height:2.6em;margin:10px 0;font-size:30px;line-height:1.3}.found{min-height:3.2em}.good{color:var(--ok)}.warn{color:var(--accent)}.err{color:var(--bad)}video{aspect-ratio:16/9;background:#000;border-radius:8px;width:100%;max-width:640px;display:block}progress{width:100%;height:10px;accent-color:var(--accent)}.bar{grid-template-columns:90px 1fr 80px;align-items:center;gap:12px;margin:8px 0;display:grid}.track{background:#000;border-radius:4px;height:20px;overflow:hidden}.fill{transform-origin:0;background:var(--accent);width:100%;height:100%;transform:scaleX(0)}pre{white-space:pre-wrap;background:#000;border-radius:8px;margin:12px 0 0;padding:14px;font:15px/1.5 ui-monospace,Menlo,monospace}#live{height:230px;overflow:hidden}fieldset{border:0;margin:0 0 22px;padding:0}legend{margin-bottom:8px;padding:0}label.opt{align-items:center;gap:8px;margin:0 18px 6px 0;display:inline-flex}input[type=text]{width:100%}@media (width<=600px){.big{font-size:24px}body{padding:12px}}.panel{gap:16px;padding-top:16px;display:grid}.panel section{margin:0}.status{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;display:grid}.status b{overflow-wrap:anywhere;font-size:24px;line-height:1.25;display:block}.status .on{color:var(--ok)}.status .off{color:var(--bad)}.slider{grid-template-columns:1fr auto;gap:2px 12px;margin:0 0 18px;display:grid}.slider input{width:100%;height:32px;accent-color:var(--accent);grid-column:1/-1;padding:0}.slider small{color:var(--dim);font-size:15px}.slider output{font-size:20px;font-weight:600}.cols{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 32px;display:grid}label.field{gap:6px;margin-bottom:14px;display:grid}label.check{align-items:center;gap:10px;margin-bottom:14px;display:flex}label.check input{width:22px;height:22px;accent-color:var(--accent)}summary{cursor:pointer;font-size:20px}details[open] summary{margin-bottom:16px}kbd{border:1px solid var(--line);font:inherit;background:#000;border-radius:5px;padding:1px 8px}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#000;font-weight:600}.cols>*{min-width:0}.field select{width:100%}.more{background:var(--card);border-radius:12px;padding:20px}.channels{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px 24px;margin:14px 0;display:grid}.channel h3{margin:0 0 6px;font-size:18px}.heard{background:#000;border-radius:3px;height:6px;margin-bottom:12px;overflow:hidden}.heard .fill{background:#5aa9e6}.three{grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0;display:grid}.three button{width:100%;padding:8px 2px}.knob{grid-template-columns:78px 1fr;align-items:center;gap:2px 8px;display:grid}.knob input{width:100%;min-width:0;height:32px;accent-color:var(--accent);padding:0}.cross .knob{grid-template-columns:160px 1fr;max-width:640px}.bind{border-style:dashed;width:100%;padding:3px 6px;font-size:14px;display:none}.knob .bind{grid-column:1/-1}.assigning .bind{display:block}.bind.has{color:var(--ok);border-style:solid}.bind.pulse{background:var(--accent);color:#000;animation:1s ease-in-out infinite alternate pulse}@keyframes pulse{to{opacity:.55}}.params{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px;display:none}.assigning .params{display:grid}.editor{border:2px solid var(--accent);border-radius:10px;margin-top:16px;padding:16px}.learn-title{margin:0 0 12px;font-size:20px}@media (prefers-reduced-motion:reduce){.bind.pulse{animation:none}}.beat{background:var(--accent);border-radius:50%;width:34px;height:34px}.fx-label{color:var(--dim);font-size:40px;line-height:1.2;display:block}.fx-label.on{color:var(--accent)}.log{white-space:pre-wrap;max-height:320px;margin:12px 0 0;font:15px/1.6 ui-monospace,monospace;overflow:auto}.phone{padding:0 12px 32px}.phone-picture{z-index:2;background:#000;margin:0 -12px;position:sticky;top:0}.phone-picture canvas{aspect-ratio:16/9;width:100%;display:block}.picture-only{overflow:hidden}.picture-only .phone-picture{z-index:10;margin:0;position:fixed;inset:0}.picture-only .phone-picture canvas{aspect-ratio:auto;object-fit:contain;width:100%;height:100%}.phone-picture video{opacity:0;pointer-events:none;width:1px;height:1px;position:absolute;top:0;left:0}.checks{margin:0 0 16px;padding:0;line-height:1.9;list-style:none}.checks .ok{color:var(--ok)}.checks .bad{color:var(--bad)}.chart{margin:0 0 20px}.chart-head{justify-content:space-between;gap:12px;display:flex}.chart svg{border-bottom:1px solid var(--line);touch-action:pan-y;width:100%;height:90px;display:block}.chart .line{fill:none;stroke:#3987e5;stroke-width:2px;stroke-linejoin:round;vector-effect:non-scaling-stroke}.chart .cross-line{stroke:var(--dim);stroke-width:1px;vector-effect:non-scaling-stroke}.row input[type=text]{font:inherit;color:inherit;border:1px solid var(--line);background:#000;border-radius:8px;max-width:220px;padding:10px 14px}
+/*$vite$:1*/</style>
+</head>
+<body>
+</body>
+</html>
