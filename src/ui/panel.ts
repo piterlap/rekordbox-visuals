@@ -4,6 +4,8 @@ import { channel, type Command, type DeviceOption, type OutputState } from '../c
 import { AUTO_BARS, DEFAULTS, EFFECTS, type ParamDef, type Settings } from '../control/params';
 import { btn, el } from './dom';
 import { mixerPanel } from './mixerPanel';
+import { partyPanel } from './partyPanel';
+import { presetPanel } from './presetPanel';
 import { musicPanel } from './musicPanel';
 
 const QUALITY_NAMES = ['najlepsza', 'średnia', 'lekka'];
@@ -76,11 +78,18 @@ export function startPanel(host?: HTMLElement): void {
     return { id, fill, row: el('div', { className: 'bar' }, ['Bas', 'Środek', 'Góra'][i]!, el('div', { className: 'track' }, fill)) };
   });
 
-  const open = () => {
+  const open = async () => {
     const page = new URL(location.href);
     page.search = '?output';
-    if (!window.open(page.href, 'dj-output', 'popup,width=1280,height=720'))
-      problems.replaceChildren(el('p', { className: 'err', textContent: 'Chrome zablokował okno. Kliknij ikonę zablokowanego okna przy adresie i zezwól.' }));
+    // With a TV connected, Chrome can put the window straight on it.
+    let place = 'width=1280,height=720';
+    try {
+      const all = await (window as Window & { getScreenDetails?: () => Promise<{ screens: { availLeft: number; availTop: number; availWidth: number; availHeight: number; isInternal: boolean }[] }> }).getScreenDetails?.();
+      const tv = all && all.screens.length > 1 ? all.screens.find((x) => !x.isInternal) : undefined;
+      if (tv) place = `left=${tv.availLeft},top=${tv.availTop},width=${tv.availWidth},height=${tv.availHeight}`;
+    } catch { /* not allowed: the window opens here */ }
+    if (!window.open(page.href, 'dj-output', `popup,${place}`))
+      problems.replaceChildren(el('p', { className: 'err', textContent: 'Chrome zablokował okno. Kliknij przycisk jeszcze raz. Jeśli to nie pomoże, kliknij ikonę zablokowanego okna przy adresie i zezwól.' }));
   };
   const blackBtn = btn('Czarny ekran (B)', () => send({ type: 'key', key: 'b' }));
   const cleanBtn = btn('Czysta kamera (Spacja)', () => send({ type: 'key', key: ' ' }));
@@ -106,6 +115,9 @@ export function startPanel(host?: HTMLElement): void {
       micSlider('sensitivity', 'Czułość', 0.2, 3), micSlider('height', 'Wysokość', 0.2, 1.5), micSlider('thickness', 'Grubość', 0.3, 3),
       micSlider('glow', 'Poświata', 0, 2), micSlider('position', 'Pozycja od góry', 0.2, 0.8), micSlider('dim', 'Przygaszenie tła', 0, 1))));
   const mixer = mixerPanel(send, (on) => { change((s) => { s.midi = on; }); }, host ?? document.body);
+  const presets = presetPanel(() => settings, (next) => { change((s) => Object.assign(s, structuredClone(next))); refresh(); }, mixer.bindButton);
+  refreshers.push(presets.refresh);
+  const party = partyPanel();
   const music = musicPanel(send, mixer.bindButton);
 
   const effectBtns = EFFECTS.map((e, i) => {
@@ -148,6 +160,8 @@ export function startPanel(host?: HTMLElement): void {
         refreshers.push(() => { box.hidden = settings.effect !== e.id; });
         return box;
       })),
+    host ? '' : party.nodes[0]!,
+    presets.node,
     ...music.nodes,
     projector,
     mixer.node,
@@ -160,6 +174,7 @@ export function startPanel(host?: HTMLElement): void {
       check('Lustrzane odbicie', () => settings.mirror, (s, v) => { s.mirror = v; }),
       check('Odtwarzaj beat demo na głośnikach', () => settings.monitor, (s, v) => { s.monitor = v; })),
       ...bars.map((b) => b.row)),
+    party.nodes[1]!,
     music.log,
     el('details', { className: 'more' }, el('summary', { textContent: 'Ustawienia zaawansowane' }), el('div', { className: 'cols' },
       choice('Obrót kamery', () => [0, 90, 180, 270].map((r) => ({ id: String(r), label: `${r}°` })), () => String(settings.rotate), (s, v) => { s.rotate = Number(v); }),
@@ -170,12 +185,12 @@ export function startPanel(host?: HTMLElement): void {
         extra(side, `Pomiń obraz ${name}`, 0, 0.45, () => settings.crop[side], (s, v) => { s.crop[side] = v; })))));
   const intro = el('section', {},
     el('h2', { textContent: 'Uruchom obraz' }),
-    el('p', { textContent: 'Otworzy się drugie okno. Zezwól w nim na kamerę i mikrofon, przeciągnij je na TV, kliknij i naciśnij F.' }),
+    el('p', { textContent: 'Otworzy się drugie okno. Zezwól w nim na kamerę i mikrofon, kliknij je i naciśnij F. Jeśli nie otworzy się od razu na TV, przeciągnij je tam.' }),
     btn('Otwórz okno obrazu', open, 'main'));
 
   (host ?? document.body).replaceChildren(
     host ? '' : el('header', {}, el('h1', { textContent: 'Wizualizacje DJ' }), el('span', { className: 'dim' },
-      'W oknie obrazu: ', el('kbd', { textContent: '1' }), ' ', el('kbd', { textContent: '2' }), ' ', el('kbd', { textContent: '3' }), ' ', el('kbd', { textContent: '4' }), ' ', el('kbd', { textContent: '5' }), ' efekty, ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon, ', el('kbd', { textContent: 'T' }), ' nabij tempo, ', el('kbd', { textContent: 'D' }), ' drop')),
+      'W oknie obrazu: ', el('kbd', { textContent: '1' }), ' ', el('kbd', { textContent: '2' }), ' ', el('kbd', { textContent: '3' }), ' ', el('kbd', { textContent: '4' }), ' ', el('kbd', { textContent: '5' }), ' efekty, ', el('kbd', { textContent: 'F' }), ' pełny ekran, ', el('kbd', { textContent: 'B' }), ' czarny, ', el('kbd', { textContent: 'Spacja' }), ' kamera, ', el('kbd', { textContent: 'M' }), ' mikrofon, ', el('kbd', { textContent: 'T' }), ' nabij tempo, ', el('kbd', { textContent: 'D' }), ' drop, ', el('kbd', { textContent: '←' }), ' ', el('kbd', { textContent: '→' }), ' preset')),
     host ? '' : el('div', { className: 'panel' }, intro), live);
 
   const refresh = () => refreshers.forEach((r) => r());
@@ -188,6 +203,7 @@ export function startPanel(host?: HTMLElement): void {
     intro.hidden = true;
     mixer.update(s);
     music.update(s);
+    party.update(s);
     for (const b of bars) b.fill.style.transform = `scaleX(${s.features[b.id]})`;
     // While a slider is being dragged, the panel is right and the echo from the output is old.
     if (performance.now() - touchedAt > 600) { settings = structuredClone(s.settings); refresh(); }
@@ -222,8 +238,9 @@ export function startPanel(host?: HTMLElement): void {
   if (!host) addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    const typing = e.target instanceof HTMLElement && e.target.matches('select');
-    if (k === 'b' || (/^[1-5]$/.test(k) && !typing) || (/^[mtd]$/.test(k) && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
+    const typing = e.target instanceof HTMLElement && e.target.matches('select, input');
+    if (e.target instanceof HTMLElement && e.target.matches('input[type=text]')) return;
+    if (k === 'b' || (/^[1-5]$/.test(k) && !typing) || (/^([mtd]|arrowleft|arrowright)$/.test(k) && !typing) || (k === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button, input, select, summary')))) {
       e.preventDefault();
       send({ type: 'key', key: k });
     }

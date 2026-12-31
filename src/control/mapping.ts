@@ -16,7 +16,7 @@ export interface Binding {
   button?: 'press' | 'state'; // press: only "pressed"; state: on and off are separate messages
 }
 
-const BUTTONS = ['stems-reset', 'mic-toggle', 'tap', 'drop', ...FX_BUTTONS];
+const BUTTONS = ['stems-reset', 'mic-toggle', 'tap', 'drop', 'preset-prev', 'preset-next', ...FX_BUTTONS];
 /** Targets: mixer controls, 'chN-assign@position', 'mic@0|1|2' (off, on, talkover), buttons and 'param:id'. */
 export const isTarget = (id: string) =>
   isMixerControl(id.split('@')[0]!) || BUTTONS.includes(id) || id === 'fx-depth' || /^fx-select@[0-4]$/.test(id) || /^fx-target@[0-6]$/.test(id) || /^deck[1-4]-tempo$/.test(id) || /^mic@[012]$/.test(id) || ALL_PARAMS.some((p) => id === `param:${p.id}`);

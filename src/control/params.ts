@@ -94,6 +94,7 @@ const MIC_LIMITS = { sensitivity: [0.2, 3, 1], height: [0.2, 1.5, 1], thickness:
 
 export interface Settings {
   effect: EffectId;
+  preset: string; // the last chosen preset
   auto: number; // bars between automatic effect changes, 0 = locked
   mic: MicSettings;
   params: Record<string, number>;
@@ -115,7 +116,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  effect: 'fluid', auto: 0,
+  effect: 'fluid', preset: '', auto: 0,
   mic: { source: '', auto: false, variant: 'line', sensitivity: 1, height: 1, thickness: 1, glow: 1, position: 0.6, dim: 0.6 },
   params: Object.fromEntries(ALL_PARAMS.map((p) => [p.id, p.default])),
   cameraId: '', audioId: '', mirror: true, rotate: 0, brightness: 1, contrast: 1,
@@ -138,6 +139,7 @@ export function sanitize(input: unknown): Settings {
   const side = (id: keyof Settings['crop']) => num(crop[id], 0, 0.45, 0);
   return {
     effect: EFFECTS.find((e) => e.id === s.effect)?.id ?? DEFAULTS.effect,
+    preset: text(s.preset, '').slice(0, 40),
     auto: AUTO_BARS.includes(s.auto as number) ? (s.auto as number) : 0,
     mic: {
       source: text(mic.source, ''), auto: flag(mic.auto, false), variant: MIC_VARIANTS.find((v) => v === mic.variant) ?? 'line',

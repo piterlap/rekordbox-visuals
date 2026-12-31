@@ -1,5 +1,22 @@
 # Dziennik zmian
 
+## Iteracja 7: gotowe na imprezę (2026-12-31)
+
+- Lista przed setem: osiem punktów sprawdza się samo (kamera, bas, tempo, kontroler, pełny ekran, klatki, zasilacz), sześć odhacza się ręcznie.
+- Wykres płynności i pamięci przez cały set, z oceną, czy coś słabnie.
+- Przy podłączonym TV okno obrazu otwiera się od razu na nim (Chrome zapyta o zgodę).
+- Narożniki obrazu i tryb drzewa są gotowe od wersji z Bóstwami. Powrót do ostatniego stanu i ponowne łączenie urządzeń działają od iteracji 1.
+
+### Czeka na test
+
+Dwie godziny setu na prawdziwym MacBooku, z odłączaniem kamery, kontrolera i HDMI. Tylko tam widać prawdziwą płynność.
+
+## Iteracja 4, druga część: presety (2026-12-31)
+
+- Osiem gotowych presetów, w tym „House”. Własne można zapisać, usunąć, wyeksportować do pliku i wczytać.
+- Strzałki ← → przełączają presety, można je też przypisać do przycisków kontrolera.
+- Preset zmienia tylko wygląd. Kamera, dźwięk i ustawienia projektora zostają.
+
 ## Iteracja 3: tempo, Beat FX, build-up i drop (2026-12-31)
 
 - Jedno wspólne tempo dla wszystkich efektów, liczone ze słuchu. Można je nabić (T), podwoić albo zmniejszyć o połowę.
@@ -38,10 +55,6 @@ Prawdziwy projektor i drzewa. Czarne liście mocno pochłaniają światło, wię
 ### Czeka na test
 
 Płynność na M3 i iPhonie, wygląd z prawdziwą kamerą, trafianie opóźnień w prawdziwą muzykę. Tempo jest na razie szacowane z odstępów między stopami, dokładny zegar to iteracja 3.
-
-### Zostało z iteracji 4
-
-Presety z zapisem i eksportem.
 
 ## Wersja na telefon (2026-12-30)
 

@@ -50,3 +50,12 @@ button[aria-pressed=true] { background: var(--accent); border-color: var(--accen
 .picture-only .phone-picture { position: fixed; inset: 0; margin: 0; z-index: 10; }
 .picture-only .phone-picture canvas { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; }
 .phone-picture video { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.checks { list-style: none; padding: 0; margin: 0 0 16px; line-height: 1.9; }
+.checks .ok { color: var(--ok); }
+.checks .bad { color: var(--bad); }
+.chart { margin: 0 0 20px; }
+.chart-head { display: flex; justify-content: space-between; gap: 12px; }
+.chart svg { display: block; width: 100%; height: 90px; border-bottom: 1px solid var(--line); touch-action: pan-y; }
+.chart .line { fill: none; stroke: #3987e5; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.chart .cross-line { stroke: var(--dim); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.row input[type=text] { font: inherit; color: inherit; background: #000; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; max-width: 220px; }

@@ -26,6 +26,7 @@ export interface OutputState {
   features: Features;
   hits: number;
   fps: number;
+  memoryMb: number; // 0 when the browser does not tell
   quality: number;
   latencyMs: number | null; // the measurable part of sound -> picture
   black: boolean;

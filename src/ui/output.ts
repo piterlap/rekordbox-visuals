@@ -10,6 +10,7 @@ import { listenMidi, parseMidi } from '../input/midi';
 import { Sections } from '../analysis/sections';
 import { BeatFx } from '../control/beatfx';
 import type { LogEntry } from '../control/link';
+import { allPresets, applyPreset, nextPreset } from '../control/presets';
 import { SceneTimer } from '../control/scenes';
 import { AudioSource, CameraSource, MicSource } from '../input/sources';
 import { Pipeline } from '../render/pipeline';
@@ -105,7 +106,8 @@ export function startOutput(host?: HTMLElement): void {
   const saveMapping = () => { try { localStorage.setItem(MAPPING_KEY, JSON.stringify(mapping.bindings)); } catch { /* assignments last until the window closes */ } };
   const setTarget = (id: string, value: number | 'press') => {
     if (control(id, value)) return;
-    if (id === 'mic') micOn = value !== 0;
+    if (id === 'preset-next' || id === 'preset-prev') key(id === 'preset-next' ? 'arrowright' : 'arrowleft');
+    else if (id === 'mic') micOn = value !== 0;
     else if (id === 'mic-toggle') micOn = !micOn;
     else if (value === 'press') mixer.press(id);
     else if (isMixerControl(id)) mixer.set(id, value);
@@ -155,7 +157,10 @@ export function startOutput(host?: HTMLElement): void {
   const key = (k: string) => {
     const effect = EFFECTS[Number(k) - 1];
     if (effect) apply({ ...settings, effect: effect.id });
-    else if (k === 'b') black = !black;
+    else if (k === 'arrowright' || k === 'arrowleft') {
+      const p = nextPreset(allPresets(), settings.preset, k === 'arrowright' ? 1 : -1);
+      if (p) apply(applyPreset(settings, p));
+    } else if (k === 'b') black = !black;
     else if (k === ' ') clean = !clean;
     else if (k === 'm') micOn = !micOn;
     else if (k === 't') control('tap', 'press');
@@ -166,10 +171,10 @@ export function startOutput(host?: HTMLElement): void {
     }
   };
   addEventListener('keydown', (e) => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof HTMLElement && e.target.matches('input, select'))) return;
     audio.resume();
     mic.resume();
-    if (['b', ' ', 'm', 'f', 't', 'd', '1', '2', '3', '4', '5'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
+    if (['b', ' ', 'm', 'f', 't', 'd', 'arrowleft', 'arrowright', '1', '2', '3', '4', '5'].includes(e.key.toLowerCase())) { e.preventDefault(); key(e.key.toLowerCase()); }
   });
   for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { audio.resume(); mic.resume(); camera.wake(); });
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) problem = ''; });
@@ -313,7 +318,7 @@ export function startOutput(host?: HTMLElement): void {
       mixer: { values: mixer.values, known: [...mixer.known], mix }, midi, bindings: mapping.bindings, learning: learner?.target ?? null,
       camera: { ...camera.state, dark }, audio: audio.state,
       mic: { ...mic.state, on: micOn, open: voice.open, level: voice.level },
-      fps: Math.round(1000 / quality.avgMs), quality: quality.level,
+      fps: Math.round(1000 / quality.avgMs), memoryMb: ((performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1e6, quality: quality.level,
       latencyMs: audio.tap ? Math.round(audio.tap.latencyMs() + quality.avgMs) : null,
       editing: editor.state.mode,
       fullscreen: host !== undefined || document.fullscreenElement !== null,

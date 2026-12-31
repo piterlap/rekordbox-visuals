@@ -8,7 +8,7 @@ import { btn, el } from './dom';
 const ASSIGN = [['0', 'A'], ['0.5', 'THRU'], ['1', 'B']] as const;
 
 const OTHER: Record<string, string> = {
-  tap: 'nabijanie tempa', drop: 'przycisk DROP', 'fx-on': 'BEAT FX ON/OFF', 'fx-depth': 'LEVEL/DEPTH', 'fx-beat-down': 'BEAT ◄', 'fx-beat-up': 'BEAT ►',
+  tap: 'nabijanie tempa', 'preset-prev': 'poprzedni preset', 'preset-next': 'następny preset', drop: 'przycisk DROP', 'fx-on': 'BEAT FX ON/OFF', 'fx-depth': 'LEVEL/DEPTH', 'fx-beat-down': 'BEAT ◄', 'fx-beat-up': 'BEAT ►',
   'fx-part-drums': 'FX PART SELECT: Drums', 'fx-part-vocal': 'FX PART SELECT: Vocal', 'fx-part-inst': 'FX PART SELECT: Inst',
 };
 
