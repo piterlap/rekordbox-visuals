@@ -44,6 +44,10 @@ Bez FLX10 wybierz w panelu mikrofon Maca i puść muzykę z głośników.
 
 Każdy efekt ma własne suwaki w panelu, w części „Efekt”. Tam też włączysz automatyczną zmianę co 16, 32 lub 64 takty.
 
+## Jak mnie narysować
+
+Tu wybierasz, co efekty dostają zamiast zwykłego obrazu z kamery: Kontury, Neon, Sylwetka, Termowizja, Plakat lub Kropki. „Naturalny” wraca do zwykłego obrazu. Suwak zmienia grubość linii i kropek. Klawisz Spacja zawsze pokazuje prawdziwy obraz z kamery.
+
 ## Presety
 
 Preset to efekt z ustawieniami suwaków. Osiem jest gotowych. Ustaw obraz po swojemu, wpisz nazwę i kliknij „Zapisz obecny wygląd”. „Zapisz do pliku” robi kopię, którą wczytasz na innym komputerze.

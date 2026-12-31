@@ -92,6 +92,9 @@ export interface MicSettings {
 }
 const MIC_LIMITS = { sensitivity: [0.2, 3, 1], height: [0.2, 1.5, 1], thickness: [0.3, 3, 1], glow: [0, 2, 1], position: [0.2, 0.8, 0.6], dim: [0, 1, 0.6] } as const;
 
+/** How the DJ is redrawn before the effects. 0 = the plain camera. */
+export const STYLE_NAMES = ['Naturalny', 'Kontury', 'Neon', 'Sylwetka', 'Termowizja', 'Plakat', 'Kropki'];
+
 export interface Settings {
   effect: EffectId;
   preset: string; // the last chosen preset
@@ -100,6 +103,8 @@ export interface Settings {
   params: Record<string, number>;
   cameraId: string; // device id, '' = system default, 'demo', 'off'
   audioId: string;
+  style: number; // index in STYLE_NAMES
+  lines: number; // thickness of the lines
   cutout: boolean; // hide the room behind the DJ
   mirror: boolean;
   rotate: number;
@@ -120,7 +125,7 @@ export const DEFAULTS: Settings = {
   effect: 'fluid', preset: '', auto: 0,
   mic: { source: '', auto: false, variant: 'line', sensitivity: 1, height: 1, thickness: 1, glow: 1, position: 0.6, dim: 0.6 },
   params: Object.fromEntries(ALL_PARAMS.map((p) => [p.id, p.default])),
-  cameraId: '', audioId: '', cutout: false, mirror: true, rotate: 0, brightness: 1, contrast: 1,
+  cameraId: '', audioId: '', style: 0, lines: 1, cutout: false, mirror: true, rotate: 0, brightness: 1, contrast: 1,
   crop: { left: 0, right: 0, top: 0, bottom: 0 }, faces: null, corners: SQUARE, mask: '', projector: false, quality: -1, monitor: false, midi: false,
 };
 
@@ -150,6 +155,8 @@ export function sanitize(input: unknown): Settings {
     params: Object.fromEntries(ALL_PARAMS.map((p) => [p.id, num(params[p.id], p.min, p.max, p.default)])),
     cameraId: text(s.cameraId, DEFAULTS.cameraId),
     audioId: text(s.audioId, DEFAULTS.audioId),
+    style: Number.isInteger(s.style) && STYLE_NAMES[s.style as number] ? (s.style as number) : 0,
+    lines: num(s.lines, 0.5, 3, 1),
     cutout: flag(s.cutout, false),
     mirror: flag(s.mirror, DEFAULTS.mirror),
     rotate: [0, 90, 180, 270].includes(s.rotate as number) ? (s.rotate as number) : 0,

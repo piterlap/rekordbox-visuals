@@ -43,7 +43,7 @@ export class Trails implements Effect {
     this.gpu.draw(S.ECHOES, this.trail.write, {
       uPast: this.past.stack, uTrail: this.trail.read, uCenter: input.center, uHumanPalette: this.humanPalette,
       uLayer: delays.map((d) => this.past.find(time, d)), uRings: this.rings, uDt: dt, uTime: time,
-      uLength: p['trail-length']!, uBlur: p['trail-blur']!, uDrift: p['trail-drift']!, uBeatLength: this.beat,
+      uLength: p['trail-length']!, uBlur: p['trail-blur']!, uDrift: p['trail-drift']!, uBeatLength: this.beat, uDrawn: input.drawn,
       uRhythm: look.layers[0], uLow: look.low,
     });
     this.trail.swap();
@@ -55,7 +55,7 @@ export class Trails implements Effect {
       uTrail: this.trail.read, uCamera: input.camera, uMotion: input.motion, uCenter: input.center,
       uPalette: this.palette, uHumanPalette: this.humanPalette, uLayers: look.layers,
       uCut: [look.low, look.mid, look.high, Math.max(0, look.filter)], uRings: this.rings,
-      uTime: input.time, uBass: audio.bass, uMid: audio.mid, uHigh: audio.high, uVisible: p.visible!, uSlam: this.slam,
+      uTime: input.time, uBass: audio.bass, uMid: audio.mid, uHigh: audio.high, uVisible: p.visible!, uDrawn: input.drawn, uSlam: this.slam,
     });
   }
 

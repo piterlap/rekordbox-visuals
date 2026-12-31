@@ -25,14 +25,42 @@ function meanLuminance(gl: WebGL2RenderingContext, x: number, y: number, w: numb
   return sum / (w * h);
 }
 
+/** A real person (window.photo, a data URL) in front of a striped wall, with a mask from the real person finder. */
+async function photograph() {
+  const img = new Image();
+  img.src = (window as unknown as { photo: string }).photo;
+  await img.decode();
+  const draw = (c: CanvasRenderingContext2D, shift: number) => {
+    for (let x = 0; x < 1280; x += 80) { c.fillStyle = x % 160 ? '#465a6e' : '#967850'; c.fillRect(x, 0, 80, 720); }
+    c.drawImage(img, 352 + shift * 5, 0, 576, 720);
+  };
+  const still = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
+  draw(still.getContext('2d')!, 0);
+  const worker = new Worker('/docs/cutout/worker.js');
+  const next = () => new Promise<any>((ok, no) => { worker.onmessage = (e) => (e.data.type === 'failed' ? no(new Error(e.data.reason)) : ok(e.data)); });
+  await next();
+  const picture = await createImageBitmap(still, { resizeWidth: 256, resizeHeight: 144 });
+  const answer = next();
+  worker.postMessage({ picture, time: 1 }, [picture]);
+  const { data, width, height } = await answer;
+  worker.terminate();
+  return { show(c: CanvasRenderingContext2D, shift: number, pipeline: Pipeline) { // one mask pixel is five picture pixels
+    draw(c, shift);
+    const moved = new Uint8Array(data.length);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) moved[y * width + x] = data[y * width + Math.min(width - 1, Math.max(0, x - shift))];
+    pipeline.vision.setPerson({ data: moved, width, height });
+  } };
+}
+
 /** Plays the demo scene; only the last 1.2 s are drawn, the rest just moves the fluid. scene: 'full' | 'still' (nobody moves) | 'silent' | 'nocamera'. */
 async function scene(params: Record<string, number | string>, seconds: number, dt: number, kind = 'full', voice: { db: number; variant?: string } | null = null, controls: Record<string, number> = {}, quality = 2) {
   const pipeline = new Pipeline(canvas);
   pipeline.setQuality(quality);
-  const settings = sanitize({ effect: params.effect, params, mic: { variant: voice?.variant } });
+  const settings = sanitize({ effect: params.effect, style: params.style, lines: params.lines, params, mic: { variant: voice?.variant } });
   const source = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
   Object.assign(source, { videoWidth: 1280, videoHeight: 720 });
   const c = source.getContext('2d')!;
+  const photo = kind === 'photo' ? await photograph() : null;
   const analysis = new AudioFeatures();
   const mixer = new Mixer();
   for (const [id, v] of Object.entries({ 'ch1-fader': 1, ...controls })) mixer.set(id, v);
@@ -46,7 +74,8 @@ async function scene(params: Record<string, number | string>, seconds: number, d
   const lum: number[] = [];
   const beat = 60 / DEMO_BPM;
   for (let t = 0; t < seconds; t += dt) {
-    drawPerson(c, kind === 'still' ? 3 : t + 2);
+    if (photo) photo.show(c, Math.round(24 * Math.sin(t * 2.2)), pipeline);
+    else drawPerson(c, kind === 'still' ? 3 : t + 2);
     const p = t % beat;
     const audio = analysis.update(kind === 'silent' ? { bass: 0, mid: 0, high: 0 } : {
       bass: p < 0.15 ? 0.85 : 0.45, mid: 0.4 + 0.2 * Math.sin(t * 3), high: Math.abs(p - beat / 2) < 0.05 ? 0.7 : 0.35,

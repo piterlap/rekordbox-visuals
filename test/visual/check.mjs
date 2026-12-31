@@ -1,8 +1,10 @@
 // Usage: node test/visual/check.mjs <out dir> [job...]. Needs Playwright with Chromium.
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out = '.', ...only] = process.argv.slice(2);
+const photo = process.env.PHOTO && `data:image/jpeg;base64,${readFileSync(process.env.PHOTO).toString('base64')}`;
 const jobs = {
   sunset: ['scene', {}, 9, 1 / 20], lagoon: ['scene', { palette: 1 }, 9, 1 / 20],
   neon: ['scene', { palette: 2, visible: 0.7 }, 9, 1 / 20],
@@ -37,6 +39,12 @@ const jobs = {
   fxvocal: ['scene', { fx: 1, fxparts: 'drums' }, 5, 1 / 20], build: ['scene', { tension: 1 }, 5, 1 / 20], drop: ['scene', { effect: 'gods', drop: 0.35 }, 4, 1 / 20],
   whisper: ['scene', {}, 4, 1 / 20, 'full', { db: -44 }], speech: ['scene', {}, 4, 1 / 20, 'full', { db: -26 }], shout: ['scene', {}, 4, 1 / 20, 'full', { db: -6 }],
   mirror: ['scene', {}, 4, 1 / 20, 'full', { db: -14, variant: 'mirror' }], circle: ['scene', {}, 4, 1 / 20, 'full', { db: -14, variant: 'circle' }],
+  // These need PHOTO=<picture of a person>.
+  me1: ['scene', { effect: 'trails', style: 1, visible: 0.6 }, 4, 1 / 20, 'photo'], me2: ['scene', { effect: 'trails', style: 2, visible: 0.6 }, 4, 1 / 20, 'photo'],
+  me3: ['scene', { effect: 'trails', style: 3, visible: 0.6 }, 4, 1 / 20, 'photo'], me4: ['scene', { effect: 'trails', style: 4, visible: 0.6 }, 4, 1 / 20, 'photo'],
+  me5: ['scene', { effect: 'trails', style: 5, visible: 0.6 }, 4, 1 / 20, 'photo'], me6: ['scene', { effect: 'trails', style: 6, visible: 0.6 }, 4, 1 / 20, 'photo'],
+  mefluid: ['scene', { effect: 'fluid', style: 1, visible: 0.6 }, 4, 1 / 20, 'photo'], mefire: ['scene', { effect: 'fire', style: 1, visible: 0.6 }, 4, 1 / 20, 'photo'],
+  megrid: ['scene', { effect: 'grid', style: 1, visible: 0.6 }, 4, 1 / 20, 'photo'],
   strobe3: ['strobe', 3, 'full'], strobe5: ['strobe', 5, 'full'], strobe12: ['strobe', 12, 'full'],
   corner: ['strobe', 8, 'corner'], red: ['strobe', 5, 'red'],
 };
@@ -49,6 +57,7 @@ await Promise.all(Object.entries(jobs).filter(([n]) => !only.length || only.incl
   page.on('pageerror', (e) => { bad++; console.log(name, 'ERROR', e.message); });
   await page.goto(`http://localhost:${server.httpServer.address().port}/test/visual/index.html`);
   await page.waitForFunction('window.ready');
+  if (photo) await page.evaluate((p) => { window.photo = p; }, photo);
   const r = await page.evaluate(([f, a]) => window[f](...a), [fn, args]);
   console.log(name, JSON.stringify(r));
   if (r.flashes > 3 || r.error) { bad++; console.log(name, 'FAILED'); }

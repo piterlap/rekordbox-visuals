@@ -1,5 +1,5 @@
 import { channel, type Command, type OutputState } from '../control/link';
-import { EFFECTS, type Settings } from '../control/params';
+import { EFFECTS, STYLE_NAMES, type Settings } from '../control/params';
 import { btn, el } from './dom';
 import { startOutput } from './output';
 import { startPanel } from './panel';
@@ -10,15 +10,19 @@ export function startPhone(): void {
   const panel = el('div');
   const link = channel();
   let settings: Settings | null = null;
+  let tappedAt = -1e9;
 
   const choice = (label: string, on: (s: Settings) => boolean, set: (s: Settings) => void) => {
     const node = btn(label, () => {
       if (!settings) return;
       const next = structuredClone(settings);
       set(next);
+      const again = on(settings);
+      settings = next; // two quick taps: the second one builds on the first
+      tappedAt = performance.now();
       link.postMessage({ type: 'settings', settings: next } satisfies Command);
       // Tapping again after a refused permission asks again.
-      if (on(settings)) link.postMessage({ type: 'retry' } satisfies Command);
+      if (again) link.postMessage({ type: 'retry' } satisfies Command);
     });
     return { node, on };
   };
@@ -34,12 +38,13 @@ export function startPhone(): void {
     choice('Muzyka z mikrofonu', (s) => s.audioId === '', (s) => { s.audioId = ''; }),
     choice('Muzyka demo', (s) => s.audioId === 'demo', (s) => { s.audioId = 'demo'; }),
   ];
+  const styles = STYLE_NAMES.map((name, i) => choice(name, (s) => s.style === i, (s) => { s.style = i; if (i) s.cutout = true; }));
   const problem = el('p', { className: 'warn', hidden: true });
   link.onmessage = (e: MessageEvent<Command | OutputState>) => {
     if (e.data.type !== 'state') return;
-    settings = e.data.settings;
+    if (!settings || performance.now() - tappedAt > 1500) settings = e.data.settings;
     editing = e.data.editing !== 'none';
-    for (const c of choices) c.node.ariaPressed = String(c.on(settings));
+    for (const c of [...choices, ...styles]) c.node.ariaPressed = String(c.on(settings));
     problem.textContent = [e.data.camera.problem, e.data.audio.problem].filter(Boolean).join(' ');
     problem.hidden = !problem.textContent;
   };
@@ -51,6 +56,8 @@ export function startPhone(): void {
   document.body.replaceChildren(
     picture,
     el('div', { className: 'row' }, ...choices.map((c) => c.node), btn('Tylko obraz', () => show(true))),
+    el('p', { className: 'learn-title', textContent: 'Jak mnie narysować' }),
+    el('div', { className: 'row' }, ...styles.map((c) => c.node)),
     problem,
     el('p', { className: 'dim', textContent: 'Obróć telefon w poziom, żeby kamera objęła całą sylwetkę. Dotknij obrazu, żeby ruszył dźwięk demo. Po „Tylko obraz” dotknięcie wraca do ustawień.' }),
     panel,

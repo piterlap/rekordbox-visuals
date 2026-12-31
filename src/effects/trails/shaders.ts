@@ -7,7 +7,7 @@ uniform sampler2D uTrail, uCenter;
 uniform vec3 uHumanPalette[4];
 uniform float uLayer[6];
 uniform vec4 uRings; // seconds since the last four kicks
-uniform float uDt, uTime, uLength, uBlur, uDrift, uBeatLength, uRhythm, uLow;
+uniform float uDt, uTime, uLength, uBlur, uDrift, uBeatLength, uRhythm, uLow, uDrawn;
 void main() {
   vec2 center = texture(uCenter, vec2(0.5)).xy;
   vec2 d = uv - center;
@@ -26,15 +26,17 @@ void main() {
     // Copies fan out to both sides by turns.
     float side = (k % 2 == 0 ? 1.0 : -1.0) * ceil(n * 0.5) * 0.17 * uDrift;
     vec2 p = center + (d - vec2(side, 0.0)) / (1.0 + 0.07 * n * uDrift);
-    float radius = (0.002 + 0.0115 * n * uBlur);
-    float light = 0.0, body = 0.0;
+    float radius = (0.002 + 0.0115 * n * uBlur) * (1.0 - 0.6 * uDrawn); // lines vanish when blurred too much
+    vec3 light = vec3(0.0);
+    float body = 0.0;
     for (int i = 0; i < 9; i++) {
       float t = float(i) + 0.5;
       float a = t * 2.39996 + turn;
       vec4 s = texture(uPast, vec3(p + radius * sqrt(t / 9.0) * vec2(cos(a), sin(a)) / A, uLayer[k]));
       float inside = smoothstep(0.15, 0.7, s.a);
-      light += (0.1 + 0.75 * luma(s.rgb)) * inside;
-      body += inside;
+      // A photo becomes a glowing shape. A drawing keeps its lines and nothing in between.
+      light += mix(vec3(0.1 + 0.75 * luma(s.rgb)) * inside, s.rgb * 0.45 + 0.45 * luma(s.rgb), uDrawn);
+      body += mix(inside, min(1.0, luma(s.rgb) * 1.5), uDrawn);
     }
     light /= 9.0;
     body /= 9.0;
@@ -54,7 +56,7 @@ uniform vec3 uPalette[4];
 uniform vec3 uHumanPalette[4];
 uniform vec3 uLayers;
 uniform vec4 uCut, uRings;
-uniform float uTime, uBass, uMid, uHigh, uVisible, uSlam;
+uniform float uTime, uBass, uMid, uHigh, uVisible, uSlam, uDrawn;
 void main() {
   float solo = uLayers.y * (1.0 - max(uLayers.x, uLayers.z));
   float only = uLayers.x * (1.0 - max(uLayers.y, uLayers.z));
@@ -91,7 +93,9 @@ void main() {
   vec3 toned = mix(cam, mix(uHumanPalette[0] * 0.2, mix(uHumanPalette[2], vec3(1.0), 0.45), smoothstep(0.05, 0.85, y)) * (0.35 + y), 0.5) * 1.25;
   toned = mix(toned, uHumanPalette[0] * 0.2, uCut.y);
   float visible = mix(uVisible, max(uVisible, 0.9), solo);
-  col = mix(col, toned, uLayers.y * pow(visible, 0.6) * mix(0.12, 1.0, smoothstep(0.1, 0.7, here)) * (1.0 - 0.7 * uCut.x));
+  float show = uLayers.y * pow(visible, 0.6) * mix(0.12, 1.0, smoothstep(0.1, 0.7, here)) * (1.0 - 0.7 * uCut.x);
+  vec3 lines = cam * mix(vec3(1.0), uHumanPalette[2], 0.25) * 1.2 * (1.0 - 0.8 * uCut.y);
+  col = mix(mix(col, toned, show), col * (1.0 - 0.7 * min(1.0, y * 1.5) * show) + lines * sqrt(show), uDrawn); // the smears shine through a drawing
   col += uSlam * here * uHumanPalette[2] * 0.3;
   float seed = hash(floor(p * 70.0) + floor(uTime * 8.0) * 0.31);
   vec2 s = fract(p * 70.0) - 0.5;

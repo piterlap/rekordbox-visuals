@@ -1,5 +1,16 @@
 # Dziennik zmian
 
+## Jak mnie narysować (2026-12-31)
+
+- Na prośbę Piotrka obraz z kamery można przerobić, zanim trafi do efektów: Kontury, Neon, Sylwetka, Termowizja, Plakat albo Kropki. Smugi, kafelki, płyn i ogień dostają wtedy rysunek zamiast prawdziwej twarzy.
+- W Smugach kopie są z samych linii i prześwitują przez siebie.
+- Wybór rysunku włącza też wycięcie z tła, żeby nie rysować pokoju. Można je wyłączyć.
+- Własne presety zapamiętują wybrany rysunek. Gotowe go nie zmieniają.
+
+### Czeka na test
+
+Prawdziwa kamera i światło, płynność na iPhonie. Sprawdzone na zdjęciu człowieka poruszanym na boki.
+
 ## Iteracja 5: wycięcie z tła (2026-12-31)
 
 - „Wytnij mnie z tła” chowa pokój i ludzi za DJ-em. Działa z każdym efektem, a porusza obrazem wtedy tylko DJ. Domyślnie wyłączone.

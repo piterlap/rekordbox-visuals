@@ -7,6 +7,7 @@ import type { Gpu, Size, Target } from '../render/gl';
 export interface FrameInput {
   time: number;
   camera: Target; // prepared picture: mirrored, rotated, cropped
+  drawn: number; // 1 when the camera shows a drawing (outlines, neon...) on black
   motion: Target; // xy = flow in screen heights/s, z = motion 0..1, w = presence 0..1
   center: Target; // 1x1, xy = where the DJ is
   audio: Features;

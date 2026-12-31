@@ -3,7 +3,7 @@ import { ALL_PARAMS, DEFAULTS, EFFECTS, sanitize, type EffectId, type MicSetting
 const MIC_LOOK = ['variant', 'height', 'thickness', 'glow', 'position', 'dim'] as const;
 export type MicLook = Pick<MicSettings, (typeof MIC_LOOK)[number]>;
 /** A look: the effect and its sliders. Never cameras, sound inputs or the projector. */
-export interface Preset { name: string; effect: EffectId; auto: number; params: Record<string, number>; mic: MicLook }
+export interface Preset { name: string; effect: EffectId; auto: number; params: Record<string, number>; mic: MicLook; style?: number; lines?: number }
 
 const KEY = 'dj-visuals-presets';
 const micLook = (m: MicSettings): MicLook => Object.fromEntries(MIC_LOOK.map((k) => [k, m[k]])) as unknown as MicLook;
@@ -25,11 +25,11 @@ export const BUILT_IN: readonly Preset[] = [
 ];
 
 export function presetFrom(s: Settings, name: string): Preset {
-  return { name, effect: s.effect, auto: s.auto, mic: micLook(s.mic), params: Object.fromEntries(paramsOf(s.effect).map((id) => [id, s.params[id]!])) };
+  return { name, effect: s.effect, auto: s.auto, mic: micLook(s.mic), style: s.style, lines: s.lines, params: Object.fromEntries(paramsOf(s.effect).map((id) => [id, s.params[id]!])) };
 }
 
 export const applyPreset = (s: Settings, p: Preset): Settings =>
-  ({ ...s, preset: p.name, effect: p.effect, auto: p.auto, mic: { ...s.mic, ...p.mic }, params: { ...s.params, ...p.params } });
+  ({ ...s, preset: p.name, style: p.style ?? s.style, lines: p.lines ?? s.lines, effect: p.effect, auto: p.auto, mic: { ...s.mic, ...p.mic }, params: { ...s.params, ...p.params } });
 
 export function nextPreset(list: readonly Preset[], current: string, by: 1 | -1): Preset | undefined {
   const at = list.findIndex((p) => p.name === current);
@@ -42,9 +42,10 @@ function clean(input: unknown): Preset | null {
   const p = input as Record<string, unknown>;
   const name = typeof p.name === 'string' ? p.name.trim().slice(0, 40) : '';
   if (!name || !EFFECTS.some((e) => e.id === p.effect)) return null;
+  const own = 'style' in p ? sanitize({ style: p.style, lines: p.lines }) : null; // older files do not know it
   const safe = sanitize({ effect: p.effect, auto: p.auto, mic: p.mic, params: p.params });
   const given = Object.keys(p.params && typeof p.params === 'object' ? p.params : {}).filter((id) => known.has(id));
-  return { name, effect: safe.effect, auto: safe.auto, mic: micLook(safe.mic), params: Object.fromEntries(given.map((id) => [id, safe.params[id]!])) };
+  return { name, effect: safe.effect, auto: safe.auto, mic: micLook(safe.mic), ...(own && { style: own.style, lines: own.lines }), params: Object.fromEntries(given.map((id) => [id, safe.params[id]!])) };
 }
 
 export const exportPresets = (list: readonly Preset[]) => JSON.stringify({ app: 'dj-visuals', presets: list }, null, 2);

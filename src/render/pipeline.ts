@@ -141,7 +141,7 @@ export class Pipeline {
     const params = { ...input.settings.params };
     params.visible! += (Math.max(params.visible!, 0.85) - params.visible!) * look.calm * 0.8; // the DJ steps forward in a break
     const frame: FrameInput = {
-      time: this.time, camera: this.vision.camera, motion: this.vision.motion, center: this.vision.center,
+      time: this.time, camera: this.vision.camera, drawn: input.settings.style ? 1 : 0, motion: this.vision.motion, center: this.vision.center,
       audio: input.audio, params, faces: input.settings.faces, mix: input.mix, look,
     };
     const wanted = this.broken.has(input.settings.effect) ? 'fluid' : input.settings.effect;

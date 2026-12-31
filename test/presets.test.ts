@@ -45,3 +45,11 @@ test('export and import, with damaged entries skipped and values limited', () =>
   expect(() => importPresets('not json')).toThrow();
   expect(() => importPresets('{"presets":[]}')).toThrow();
 });
+test('my own preset remembers how I look, the ready ones leave it alone', () => {
+  const s = sanitize({ ...base(), style: 1, lines: 1.5 });
+  const saved = importPresets(exportPresets([presetFrom(s, 'Kontur')]))[0]!;
+  expect([applyPreset(base(), saved).style, applyPreset(base(), saved).lines]).toEqual([1, 1.5]);
+  expect(applyPreset(s, BUILT_IN[0]!).style).toBe(1);
+  expect(sanitize({}).style).toBe(0);
+  expect(sanitize({ style: 99 }).style).toBe(0);
+});

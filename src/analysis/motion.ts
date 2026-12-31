@@ -1,6 +1,7 @@
 import type { Settings } from '../control/params';
 import type { Mask } from '../input/cutout';
 import type { Gpu, PingPong, Target } from '../render/gl';
+import { INK, STYLE } from '../render/style';
 
 const W = 160;
 const H = 90;
@@ -130,8 +131,12 @@ void main() {
 
 /** Camera picture -> movement direction, movement strength and a rough mask of the DJ. */
 export class Vision {
-  /** The prepared picture; without the room when the cut-out is on. */
-  get camera(): Target { return this.cut ? this.alone : this.raw; }
+  /** What the effects get: the DJ redrawn in the chosen style, or the picture, without the room when the cut-out is on. */
+  get camera(): Target { return this.style ? this.styled : this.cut ? this.alone : this.raw; }
+  private style = 0;
+  private styled: Target;
+  private ink: Target;
+  private time = 0;
   readonly raw: Target;
   private alone: Target;
   private person: PingPong;
@@ -151,6 +156,8 @@ export class Vision {
   constructor(private gpu: Gpu) {
     const { gl } = gpu;
     this.raw = gpu.target(960, 540, 'byte');
+    this.styled = gpu.target(960, 540, 'byte');
+    this.ink = gpu.target(960, 540, 'byte');
     this.alone = gpu.target(960, 540, 'byte');
     this.person = gpu.pingPong(256, 144);
     this.now = gpu.target(W, H, 'half', true);
@@ -192,6 +199,15 @@ export class Vision {
 
   /** Call once per new camera frame. dt = time between camera frames. */
   update(video: HTMLVideoElement, s: Settings, dt: number): void {
+    this.analyse(video, s, dt);
+    this.time += dt;
+    this.style = s.style;
+    if (!s.style) return;
+    this.gpu.draw(INK, this.ink, { uTex: this.raw, uMotion: this.motion, uLines: s.lines, uCutout: this.cut ? 1 : 0 });
+    this.gpu.draw(STYLE, this.styled, { uTex: this.raw, uInk: this.ink, uMotion: this.motion, uStyle: s.style, uLines: s.lines, uCutout: this.cut ? 1 : 0, uTime: this.time });
+  }
+
+  private analyse(video: HTMLVideoElement, s: Settings, dt: number): void {
     const { gpu } = this;
     const { gl } = gpu;
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);

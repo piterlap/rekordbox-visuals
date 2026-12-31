@@ -1,7 +1,7 @@
 import './style.css';
 import './panel.css';
 import { channel, type Command, type DeviceOption, type OutputState } from '../control/link';
-import { AUTO_BARS, DEFAULTS, EFFECTS, type ParamDef, type Settings } from '../control/params';
+import { AUTO_BARS, DEFAULTS, EFFECTS, type ParamDef, type Settings, STYLE_NAMES } from '../control/params';
 import { btn, el } from './dom';
 import { mixerPanel } from './mixerPanel';
 import { partyPanel } from './partyPanel';
@@ -126,6 +126,18 @@ export function startPanel(host?: HTMLElement): void {
     return b;
   });
 
+  const styleBtns = STYLE_NAMES.map((name, i) => {
+    // Drawn figures look best without the room; a file on the disk cannot cut it out.
+    const b = btn(name, () => { change((s) => { s.style = i; if (i && location.protocol !== 'file:') s.cutout = true; }); refresh(); });
+    refreshers.push(() => { b.ariaPressed = String(settings.style === i); });
+    return b;
+  });
+  const me = el('section', {}, el('h2', { textContent: 'Jak mnie narysować' }),
+    el('p', { className: 'dim', textContent: 'Zmienia Twój obraz, zanim trafi do efektów. Smugi, płomienie i kafelki dostają wtedy np. same kontury zamiast prawdziwej twarzy.' }),
+    host ? '' : el('div', { className: 'row' }, ...styleBtns),
+    el('div', { className: 'cols' }, extra('lines', 'Grubość linii i kropek', 0.5, 3, () => settings.lines, (s, v) => { s.lines = v; }),
+      check('Wytnij mnie z tła (chowa pokój i ludzi za mną)', () => settings.cutout, (s, v) => { s.cutout = v; })));
+
   const editBtns = ([['faces', 'Przesuń twarze'], ['dark', 'Zgaś poza drzewami'], ['light', 'Zapal z powrotem'], ['corners', 'Narożniki obrazu']] as const).map(([mode, label]) => {
     const b = btn(label, () => send({ type: 'edit', mode: state?.editing === mode ? 'none' : mode }));
     return { mode, b };
@@ -160,6 +172,7 @@ export function startPanel(host?: HTMLElement): void {
         refreshers.push(() => { box.hidden = settings.effect !== e.id; });
         return box;
       })),
+    me,
     host ? '' : party.nodes[0]!,
     presets.node,
     ...music.nodes,
@@ -171,7 +184,6 @@ export function startPanel(host?: HTMLElement): void {
         () => settings.cameraId, (s, v) => { s.cameraId = v; }),
       choice('Dźwięk', () => [{ id: '', label: 'Automatycznie (najpierw FLX10)' }, ...(state?.microphones ?? []), { id: 'demo', label: 'Demo: sztuczny beat' }, { id: 'off', label: 'Bez dźwięku' }],
         () => settings.audioId, (s, v) => { s.audioId = v; }),
-      check('Wytnij mnie z tła (chowa pokój i ludzi za mną)', () => settings.cutout, (s, v) => { s.cutout = v; }),
       check('Lustrzane odbicie', () => settings.mirror, (s, v) => { s.mirror = v; }),
       check('Odtwarzaj beat demo na głośnikach', () => settings.monitor, (s, v) => { s.monitor = v; })),
       ...bars.map((b) => b.row)),
